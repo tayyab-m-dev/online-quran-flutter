@@ -1,5 +1,10 @@
-
 import 'package:flutter/material.dart';
+
+import 'teacher_students_screen.dart';
+import 'teacher_courses_screen.dart';
+import 'teacher_attendance_screen.dart';
+import 'teacher_assignments_screen.dart';
+import 'teacher_profile_screen.dart';
 
 const Color teacherGreen = Color(0xFF174D3A);
 const Color teacherCream = Color(0xFFFAF7EF);
@@ -72,35 +77,171 @@ class TeacherDashboardScreen extends StatelessWidget {
                 children: [
                   _buildHeader(context),
                   const SizedBox(height: 24),
+
                   _buildWelcomeCard(),
                   const SizedBox(height: 24),
+
                   const _SectionHeading(
                     title: 'Your Overview',
-                    subtitle: 'A quick look at your teaching activity',
+                    subtitle:
+                    'A quick look at your teaching activity',
                   ),
                   const SizedBox(height: 14),
+
                   _buildStatistics(),
                   const SizedBox(height: 28),
+
+                  const _SectionHeading(
+                    title: 'Teacher Tools',
+                    subtitle: 'Manage your teaching activities',
+                  ),
+                  const SizedBox(height: 14),
+
+                  _buildToolsGrid(context),
+
+                  const SizedBox(height: 28),
+
                   const _SectionHeading(
                     title: "Today's Classes",
                     subtitle: 'Your scheduled teaching sessions',
                   ),
                   const SizedBox(height: 14),
+
                   ...todayClasses.map(
                         (item) => _buildClassCard(context, item),
                   ),
+
                   const SizedBox(height: 28),
+
                   const _SectionHeading(
                     title: 'Recent Activity',
-                    subtitle: 'The latest updates from your students',
+                    subtitle:
+                    'The latest updates from your students',
                   ),
                   const SizedBox(height: 14),
+
                   _buildRecentActivity(),
+
                   const SizedBox(height: 24),
                   _buildFooter(),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Teacher tool cards: icon, title, short description, green/gold styling.
+  Widget _buildToolsGrid(BuildContext context) {
+    final tools = <_ToolData>[
+      _ToolData(
+        title: 'Students',
+        description: 'View and search your learners',
+        icon: Icons.groups_outlined,
+        builder: () => const TeacherStudentsScreen(),
+      ),
+      _ToolData(
+        title: 'Courses',
+        description: 'Browse your active courses',
+        icon: Icons.menu_book_outlined,
+        builder: () => const TeacherCoursesScreen(),
+      ),
+      _ToolData(
+        title: 'Attendance',
+        description: 'Mark and review attendance',
+        icon: Icons.fact_check_outlined,
+        builder: () => const TeacherAttendanceScreen(),
+      ),
+      _ToolData(
+        title: 'Assignments',
+        description: 'Track submissions and grading',
+        icon: Icons.assignment_outlined,
+        builder: () => const TeacherAssignmentsScreen(),
+      ),
+      _ToolData(
+        title: 'My Profile',
+        description: 'Your account and details',
+        icon: Icons.person_outline,
+        builder: () => TeacherProfileScreen(onLogout: onLogout),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final int columns = constraints.maxWidth >= 600 ? 3 : 2;
+        final double itemWidth =
+            (constraints.maxWidth - (columns - 1) * 12) / columns;
+
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: tools.map((tool) {
+            return SizedBox(
+              width: itemWidth,
+              child: _buildTeacherTool(context, tool),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildTeacherTool(BuildContext context, _ToolData tool) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => tool.builder()),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEAE6DA)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: teacherGreen,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(tool.icon, color: teacherGold, size: 24),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                tool.title,
+                style: const TextStyle(
+                  color: teacherGreen,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                tool.description,
+                style: const TextStyle(
+                  color: teacherMuted,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                color: teacherGold,
+                size: 18,
+              ),
+            ],
           ),
         ),
       ),
@@ -124,12 +265,13 @@ class TeacherDashboardScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
+
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'NOOR ACADEMY',
+                'Online Quran System',
                 style: TextStyle(
                   color: teacherGreen,
                   fontSize: 15,
@@ -148,6 +290,7 @@ class TeacherDashboardScreen extends StatelessWidget {
             ],
           ),
         ),
+
         IconButton(
           tooltip: 'Notifications',
           onPressed: () {
@@ -163,6 +306,7 @@ class TeacherDashboardScreen extends StatelessWidget {
             size: 28,
           ),
         ),
+
         IconButton(
           tooltip: 'Logout',
           onPressed: () => _confirmLogout(context),
@@ -172,6 +316,7 @@ class TeacherDashboardScreen extends StatelessWidget {
             size: 24,
           ),
         ),
+
         CircleAvatar(
           backgroundColor: teacherGreen.withValues(alpha: 0.12),
           child: const Icon(
@@ -280,6 +425,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
+
               const Text(
                 'Assalamu Alaikum,',
                 style: TextStyle(
@@ -288,6 +434,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 5),
+
               const Text(
                 'Ustadh Abdullah 👋',
                 style: TextStyle(
@@ -297,6 +444,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+
               const Text(
                 'Every lesson is an opportunity to inspire a love for the Quran.',
                 style: TextStyle(
@@ -306,6 +454,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
+
               Row(
                 children: [
                   const Icon(
@@ -335,9 +484,12 @@ class TeacherDashboardScreen extends StatelessWidget {
   Widget _buildStatistics() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final int columns = constraints.maxWidth >= 600 ? 4 : 2;
+        final int columns =
+        constraints.maxWidth >= 600 ? 4 : 2;
+
         final double itemWidth =
-            (constraints.maxWidth - (columns - 1) * 12) / columns;
+            (constraints.maxWidth - (columns - 1) * 12) /
+                columns;
 
         const items = [
           _StatData(
@@ -384,7 +536,6 @@ class TeacherDashboardScreen extends StatelessWidget {
     );
   }
 
-  // FIX: Receive BuildContext so the class details message can be displayed.
   Widget _buildClassCard(
       BuildContext context,
       Map<String, String> item,
@@ -401,7 +552,9 @@ class TeacherDashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEAE6DA)),
+        border: Border.all(
+          color: const Color(0xFFEAE6DA),
+        ),
       ),
       child: Row(
         children: [
@@ -412,9 +565,14 @@ class TeacherDashboardScreen extends StatelessWidget {
               color: const Color(0xFFF0F3EB),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: teacherGreen, size: 25),
+            child: Icon(
+              icon,
+              color: teacherGreen,
+              size: 25,
+            ),
           ),
           const SizedBox(width: 13),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,6 +605,7 @@ class TeacherDashboardScreen extends StatelessWidget {
               ],
             ),
           ),
+
           IconButton(
             tooltip: 'Class details',
             onPressed: () {
@@ -475,12 +634,15 @@ class TeacherDashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAE6DA)),
+        border: Border.all(
+          color: const Color(0xFFEAE6DA),
+        ),
       ),
       child: Column(
         children: recentActivities.asMap().entries.map((entry) {
           final item = entry.value;
-          final bool isLast = entry.key == recentActivities.length - 1;
+          final bool isLast =
+              entry.key == recentActivities.length - 1;
 
           final IconData icon = switch (item['icon']) {
             'trending_up' => Icons.trending_up_rounded,
@@ -489,7 +651,9 @@ class TeacherDashboardScreen extends StatelessWidget {
           };
 
           return Padding(
-            padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
+            padding: EdgeInsets.only(
+              bottom: isLast ? 0 : 20,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -500,9 +664,14 @@ class TeacherDashboardScreen extends StatelessWidget {
                     color: const Color(0xFFF0F3EB),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: teacherGreen, size: 21),
+                  child: Icon(
+                    icon,
+                    color: teacherGreen,
+                    size: 21,
+                  ),
                 ),
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -635,7 +804,9 @@ class _StatData {
 class _StatisticsCard extends StatelessWidget {
   final _StatData data;
 
-  const _StatisticsCard({required this.data});
+  const _StatisticsCard({
+    required this.data,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -644,7 +815,9 @@ class _StatisticsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEAE6DA)),
+        border: Border.all(
+          color: const Color(0xFFEAE6DA),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,9 +829,14 @@ class _StatisticsCard extends StatelessWidget {
               color: data.color.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(data.icon, color: data.color, size: 22),
+            child: Icon(
+              data.icon,
+              color: data.color,
+              size: 22,
+            ),
           ),
           const SizedBox(height: 16),
+
           Text(
             data.value,
             style: const TextStyle(
@@ -668,6 +846,7 @@ class _StatisticsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
+
           Text(
             data.title,
             style: const TextStyle(
@@ -677,6 +856,7 @@ class _StatisticsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
+
           Text(
             data.detail,
             style: const TextStyle(
@@ -688,4 +868,18 @@ class _StatisticsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ToolData {
+  final String title;
+  final String description;
+  final IconData icon;
+  final Widget Function() builder;
+
+  const _ToolData({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.builder,
+  });
 }

@@ -7,7 +7,12 @@ const Color _text = Color(0xFF26352D);
 const Color _muted = Color(0xFF78847B);
 
 class TeacherProfileScreen extends StatefulWidget {
-  const TeacherProfileScreen({super.key});
+  final VoidCallback onLogout;
+
+  const TeacherProfileScreen({
+    super.key,
+    required this.onLogout,
+  });
 
   @override
   State<TeacherProfileScreen> createState() =>
@@ -15,12 +20,12 @@ class TeacherProfileScreen extends StatefulWidget {
 }
 
 class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
-  String _name = 'Muhammad Tayyab';
-  String _email = 'teacher@nooracademy.com';
-  String _phone = '+92 300 1234567';
-  String _qualification = 'M.A. Islamic Studies';
-  String _experience = '5 years';
-  String _bio =
+  final String _name = 'Muhammad Tayyab';
+  final String _email = 'teacher@quran.com';
+  final String _phone = '+92 300 1234567';
+  final String _qualification = 'M.A. Islamic Studies';
+  final String _experience = '5 years';
+  final String _bio =
       'Dedicated Quran teacher helping students improve recitation, '
       'understand Tajweed, and build a consistent connection with the Quran.';
 
@@ -31,190 +36,44 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     'Arabic Basics',
   ];
 
-  Future<void> _editProfile() async {
-    final nameController = TextEditingController(text: _name);
-    final emailController = TextEditingController(text: _email);
-    final phoneController = TextEditingController(text: _phone);
-    final qualificationController =
-    TextEditingController(text: _qualification);
-    final experienceController =
-    TextEditingController(text: _experience);
-    final bioController = TextEditingController(text: _bio);
-
-    final formKey = GlobalKey<FormState>();
-
-    final result = await showDialog<bool>(
+  Future<void> _confirmLogout() async {
+    final bool? shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: _cream,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
           title: const Text(
-            'Edit Teacher Profile',
-            style: TextStyle(
-              color: _green,
-              fontWeight: FontWeight.bold,
-            ),
+            'Logout',
+            style: TextStyle(color: _green, fontWeight: FontWeight.bold),
           ),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildTextField(
-                      controller: nameController,
-                      label: 'Full name',
-                      icon: Icons.person_outline_rounded,
-                    ),
-                    _buildTextField(
-                      controller: emailController,
-                      label: 'Email address',
-                      icon: Icons.email_outlined,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) {
-                        if (value == null ||
-                            !value.contains('@') ||
-                            !value.contains('.')) {
-                          return 'Enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-                    _buildTextField(
-                      controller: phoneController,
-                      label: 'Phone number',
-                      icon: Icons.phone_outlined,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    _buildTextField(
-                      controller: qualificationController,
-                      label: 'Qualification',
-                      icon: Icons.school_outlined,
-                    ),
-                    _buildTextField(
-                      controller: experienceController,
-                      label: 'Teaching experience',
-                      icon: Icons.workspace_premium_outlined,
-                    ),
-                    _buildTextField(
-                      controller: bioController,
-                      label: 'Short introduction',
-                      icon: Icons.notes_rounded,
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          content: const Text(
+            'Are you sure you want to log out?',
+            style: TextStyle(color: _text),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: _muted),
-              ),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel', style: TextStyle(color: _muted)),
             ),
             ElevatedButton(
-              onPressed: () {
-                if (formKey.currentState!.validate() &&
-                    nameController.text.trim().isNotEmpty) {
-                  Navigator.pop(dialogContext, true);
-                }
-              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _green,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Save changes'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Logout'),
             ),
           ],
         );
       },
     );
 
-    if (!mounted) {
-      nameController.dispose();
-      emailController.dispose();
-      phoneController.dispose();
-      qualificationController.dispose();
-      experienceController.dispose();
-      bioController.dispose();
-      return;
+    if (shouldLogout == true && mounted) {
+      // Clear every pushed teacher screen first, so Back can never
+      // return to a logged-in screen after logout.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      widget.onLogout();
     }
-
-    if (result == true) {
-      setState(() {
-        _name = nameController.text.trim();
-        _email = emailController.text.trim();
-        _phone = phoneController.text.trim();
-        _qualification = qualificationController.text.trim();
-        _experience = experienceController.text.trim();
-        _bio = bioController.text.trim();
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-
-    nameController.dispose();
-    emailController.dispose();
-    phoneController.dispose();
-    qualificationController.dispose();
-    experienceController.dispose();
-    bioController.dispose();
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    String? Function(String?)? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        validator: validator ??
-                (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter $label';
-              }
-              return null;
-            },
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon, color: _green, size: 20),
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: Color(0xFFE4E2D8)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: Color(0xFFE4E2D8)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
-            borderSide: const BorderSide(color: _green, width: 1.5),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -227,7 +86,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
             constraints: const BoxConstraints(maxWidth: 900),
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(context),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -245,7 +104,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                         const SizedBox(height: 25),
                         _buildSectionHeading(
                           'Teaching Subjects',
-                          'Areas you teach at Noor Academy',
+                          'Areas you teach at Online Quran Academy',
                         ),
                         const SizedBox(height: 14),
                         _buildSubjects(),
@@ -264,7 +123,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                         const SizedBox(height: 14),
                         _buildBioCard(),
                         const SizedBox(height: 24),
-                        _buildEditButton(),
+                        _buildLogoutButton(),
                         const SizedBox(height: 18),
                         _buildInfoNote(),
                       ],
@@ -279,7 +138,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: const BoxDecoration(
@@ -290,6 +149,15 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
       ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: _green,
+            ),
+          ),
+          const SizedBox(width: 4),
           Container(
             height: 44,
             width: 44,
@@ -309,7 +177,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Noor Academy',
+                  'Online Quran Academy',
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.bold,
@@ -684,13 +552,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     );
   }
 
-  Widget _buildEditButton() {
+  Widget _buildLogoutButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: _editProfile,
-        icon: const Icon(Icons.edit_rounded),
-        label: const Text('Edit Profile'),
+        onPressed: _confirmLogout,
+        icon: const Icon(Icons.logout_rounded),
+        label: const Text('Logout'),
         style: ElevatedButton.styleFrom(
           backgroundColor: _green,
           foregroundColor: Colors.white,
@@ -721,7 +589,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Demo mode: profile edits are temporary and remain only in this screen state. Authentication and database storage are not connected.',
+              'Demo mode: this profile is read-only and uses sample data. Authentication and database storage are not connected.',
               style: TextStyle(
                 color: _text,
                 fontSize: 12,

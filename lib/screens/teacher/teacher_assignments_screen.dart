@@ -228,7 +228,7 @@ class _TeacherAssignmentsScreenState
             constraints: const BoxConstraints(maxWidth: 900),
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(context),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -276,7 +276,7 @@ class _TeacherAssignmentsScreenState
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: const BoxDecoration(
@@ -287,6 +287,15 @@ class _TeacherAssignmentsScreenState
       ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: _green,
+            ),
+          ),
+          const SizedBox(width: 4),
           Container(
             height: 44,
             width: 44,
@@ -306,7 +315,7 @@ class _TeacherAssignmentsScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Noor Academy',
+                  'Online Quran Academy',
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.bold,

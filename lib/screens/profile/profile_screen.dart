@@ -37,13 +37,13 @@ class ProfileScreen extends StatelessWidget {
               : AppBar(
             backgroundColor: _cream,
             elevation: 0,
-            title: const Text(
+            /*title: const Text(
               'My Profile',
               style: TextStyle(
                 color: _darkGreen,
                 fontWeight: FontWeight.bold,
               ),
-            ),
+            ),*/
             iconTheme: const IconThemeData(color: _darkGreen),
           ),
           body: SafeArea(
