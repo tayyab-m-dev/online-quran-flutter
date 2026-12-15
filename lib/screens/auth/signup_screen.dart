@@ -1,5 +1,6 @@
-
 import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -29,12 +30,46 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void _createAccount() {
+    FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Form validated! Account creation is not connected yet.',
+          'Account creation is a prototype demonstration. Please sign in using one of the demo accounts on the Login screen.',
+        ),
+        backgroundColor: AppTheme.forestGreen,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 4),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String labelText,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: labelText,
+      prefixIcon: Icon(prefixIcon, color: AppTheme.forestGreen),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE5E1D6)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE5E1D6)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: AppTheme.forestGreen,
+          width: 1.5,
         ),
       ),
     );
@@ -43,9 +78,9 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F6EF),
+      backgroundColor: AppTheme.warmCream,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F6EF),
+        backgroundColor: AppTheme.warmCream,
         elevation: 0,
         title: const Text('Create Account'),
       ),
@@ -63,7 +98,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     const Icon(
                       Icons.menu_book_rounded,
                       size: 64,
-                      color: Color(0xFF174D3A),
+                      color: AppTheme.forestGreen,
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -72,7 +107,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF174D3A),
+                        color: AppTheme.forestGreen,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -81,7 +116,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.black54,
+                        color: AppTheme.textMuted,
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -89,10 +124,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     TextFormField(
                       controller: _nameController,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
+                      decoration: _inputDecoration(
                         labelText: 'Full Name',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
+                        prefixIcon: Icons.person_outline,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -106,10 +140,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
+                      decoration: _inputDecoration(
                         labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+                        prefixIcon: Icons.email_outlined,
                       ),
                       validator: (value) {
                         final email = value?.trim() ?? '';
@@ -132,10 +165,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      decoration: InputDecoration(
+                      decoration: _inputDecoration(
                         labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
+                        prefixIcon: Icons.lock_outline,
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -146,6 +178,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             _obscurePassword
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
+                            color: AppTheme.textMuted,
                           ),
                         ),
                       ),
@@ -166,21 +199,21 @@ class _SignupScreenState extends State<SignupScreen> {
                     TextFormField(
                       controller: _confirmPasswordController,
                       obscureText: _obscureConfirmPassword,
-                      decoration: InputDecoration(
+                      decoration: _inputDecoration(
                         labelText: 'Confirm Password',
-                        prefixIcon: const Icon(Icons.lock_reset_outlined),
-                        border: const OutlineInputBorder(),
+                        prefixIcon: Icons.lock_reset_outlined,
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
                               _obscureConfirmPassword =
-                              !_obscureConfirmPassword;
+                                  !_obscureConfirmPassword;
                             });
                           },
                           icon: Icon(
                             _obscureConfirmPassword
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
+                            color: AppTheme.textMuted,
                           ),
                         ),
                       ),
@@ -198,21 +231,23 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    ElevatedButton(
-                      onPressed: _createAccount,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF174D3A),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: _createAccount,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.forestGreen,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        'Create Account',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                        child: const Text(
+                          'Create Account',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -223,7 +258,8 @@ class _SignupScreenState extends State<SignupScreen> {
                       child: const Text(
                         'Already have an account? Sign in',
                         style: TextStyle(
-                          color: Color(0xFF174D3A),
+                          color: AppTheme.forestGreen,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),

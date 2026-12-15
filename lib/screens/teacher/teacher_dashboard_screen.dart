@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-import 'teacher_students_screen.dart';
-import 'teacher_courses_screen.dart';
-import 'teacher_attendance_screen.dart';
+import '../../theme/app_theme.dart';
 import 'teacher_assignments_screen.dart';
+import 'teacher_attendance_screen.dart';
+import 'teacher_courses_screen.dart';
 import 'teacher_profile_screen.dart';
+import 'teacher_students_screen.dart';
 
-const Color teacherGreen = Color(0xFF174D3A);
-const Color teacherCream = Color(0xFFFAF7EF);
-const Color teacherGold = Color(0xFFC99A35);
-const Color teacherText = Color(0xFF26352D);
-const Color teacherMuted = Color(0xFF78847B);
+const Color teacherGreen = AppTheme.forestGreen;
+const Color teacherCream = AppTheme.warmCream;
+const Color teacherGold = AppTheme.softGold;
+const Color teacherText = AppTheme.textDark;
+const Color teacherMuted = AppTheme.textMuted;
 
 class TeacherDashboardScreen extends StatelessWidget {
   final VoidCallback onLogout;

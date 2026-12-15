@@ -1,13 +1,19 @@
 
 import 'package:flutter/material.dart';
 
+import '../../data/quran_data.dart';
+import '../../models/surah.dart';
+import '../quran/quran_reader_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.onNavigate,
+    this.onOpenSurah,
   });
 
   final ValueChanged<int> onNavigate;
+  final void Function(Surah surah, int initialAyahNumber)? onOpenSurah;
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -121,41 +127,44 @@ class HomeScreen extends StatelessWidget {
 
   // Desktop navigation connected to the shared navigation state.
   Widget _buildDesktopMenu() {
-    return Row(
-      children: [
-        const Icon(
-          Icons.menu_book_rounded,
-          color: Color(0xFF136B54),
-          size: 32,
-        ),
-        const SizedBox(width: 10),
-        const Text(
-          'Online Quran',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1B2B26),
-          ),
-        ),
-        const Spacer(),
-        _menuItem('Home', true, () => onNavigate(0)),
-        _menuItem('Quran', false, () => onNavigate(1)),
-        _menuItem('Courses', false, () => onNavigate(2)),
-        _menuItem('Profile', false, () => onNavigate(3)),
-        const SizedBox(width: 12),
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFE8D6),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(
-            Icons.person_rounded,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          const Icon(
+            Icons.menu_book_rounded,
             color: Color(0xFF136B54),
+            size: 32,
           ),
-        ),
-      ],
+          const SizedBox(width: 10),
+          const Text(
+            'Online Quran',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1B2B26),
+            ),
+          ),
+          const SizedBox(width: 24),
+          _menuItem('Home', true, () => onNavigate(0)),
+          _menuItem('Quran', false, () => onNavigate(1)),
+          _menuItem('Courses', false, () => onNavigate(2)),
+          _menuItem('Profile', false, () => onNavigate(3)),
+          const SizedBox(width: 12),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFE8D6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: Color(0xFF136B54),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -210,7 +219,7 @@ class HomeScreen extends StatelessWidget {
               ),
               SizedBox(height: 3),
               Text(
-                'Ahmed',
+                'Muhammad Tayyab',
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -370,7 +379,7 @@ class HomeScreen extends StatelessWidget {
             width: double.infinity,
             height: 54,
             child: FilledButton.icon(
-              onPressed: () => onNavigate(1),
+              onPressed: () => _onResumeReading(context),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFD9B45C),
                 foregroundColor: const Color(0xFF0F3D33),
@@ -388,6 +397,22 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _onResumeReading(BuildContext context) {
+    final baqarah = QuranData.surahs[1]; // Surah 2: Al-Baqarah
+    if (onOpenSurah != null) {
+      onOpenSurah!(baqarah, 255);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => QuranReaderScreen(
+            surah: baqarah,
+            initialAyahNumber: 255,
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildDailyGoal() {
     const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -395,17 +420,19 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                "Today's goal",
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
+              const Expanded(
+                child: Text(
+                  "Today's goal",
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              Text(
+              const Text(
                 '6 of 10 min',
                 style: TextStyle(
                   color: Color(0xFF51635B),
@@ -436,7 +463,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(7, (index) {
               final completed = index < 4;
               final today = index == 4;
@@ -553,7 +580,7 @@ class HomeScreen extends StatelessWidget {
                 'Share',
               ),
               TextButton(
-                onPressed: () => onNavigate(1),
+                onPressed: () => _onReadAyahInContext(context),
                 child: const Text('Read in context'),
               ),
             ],
@@ -561,6 +588,22 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _onReadAyahInContext(BuildContext context) {
+    final sharh = QuranData.surahs[93]; // Surah 94: Ash-Sharh
+    if (onOpenSurah != null) {
+      onOpenSurah!(sharh, 5);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => QuranReaderScreen(
+            surah: sharh,
+            initialAyahNumber: 5,
+          ),
+        ),
+      );
+    }
   }
 
   Widget _roundAction(

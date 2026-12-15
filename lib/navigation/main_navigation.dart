@@ -1,10 +1,13 @@
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-import '../screens/home/home_screen.dart';
+import '../models/surah.dart';
 import '../screens/courses/courses_screen.dart';
+import '../screens/home/home_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/quran/quran_reader_screen.dart';
+import '../screens/quran/surah_list_screen.dart';
+import '../theme/app_theme.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -24,6 +27,17 @@ class _MainNavigationState extends State<MainNavigation> {
     });
   }
 
+  void _openSurahReader(Surah surah, {int initialAyahNumber = 1}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => QuranReaderScreen(
+          surah: surah,
+          initialAyahNumber: initialAyahNumber,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -31,10 +45,16 @@ class _MainNavigationState extends State<MainNavigation> {
         final bool isDesktop = constraints.maxWidth >= 768;
 
         final screens = <Widget>[
-          HomeScreen(onNavigate: _navigateTo),
-          PlaceholderScreen(
-            title: 'Quran',
+          HomeScreen(
             onNavigate: _navigateTo,
+            onOpenSurah: (surah, ayahNumber) => _openSurahReader(
+              surah,
+              initialAyahNumber: ayahNumber,
+            ),
+          ),
+          SurahListScreen(
+            onSelectSurah: (surah) => _openSurahReader(surah),
+            onNavigateBackToHome: () => _navigateTo(0),
           ),
           CoursesScreen(onNavigate: _navigateTo),
           ProfileScreen(onNavigate: _navigateTo),

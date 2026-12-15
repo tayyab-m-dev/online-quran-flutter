@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 
 import '../../navigation/main_navigation.dart';
+import '../../theme/app_theme.dart';
 import '../teacher/teacher_dashboard_screen.dart';
+import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -308,8 +310,28 @@ class _LoginScreenState extends State<LoginScreen> {
                             return null;
                           },
                         ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const ForgotPasswordScreen(),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Forgot Password?',
+                              style: TextStyle(
+                                color: green,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
                         if (_errorMessage != null) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           Text(
                             _errorMessage!,
                             style: const TextStyle(
@@ -343,8 +365,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text(
                         "Don't have an account? ",
@@ -455,7 +478,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// Temporary landing screen for the Admin demo account.
+// Demonstration landing screen for the Admin demo account.
 class DemoRoleDashboard extends StatelessWidget {
   const DemoRoleDashboard({
     super.key,
@@ -466,13 +489,12 @@ class DemoRoleDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF174D3A);
-
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8F0),
+      backgroundColor: AppTheme.warmCream,
       appBar: AppBar(
-        backgroundColor: green,
+        backgroundColor: AppTheme.forestGreen,
         foregroundColor: Colors.white,
+        elevation: 0,
         title: Text('$role Dashboard'),
         automaticallyImplyLeading: false,
         actions: [
@@ -483,58 +505,292 @@ class DemoRoleDashboard extends StatelessWidget {
                 MaterialPageRoute<void>(
                   builder: (_) => const LoginScreen(),
                 ),
-                    (route) => false,
+                (route) => false,
               );
             },
             icon: const Icon(Icons.logout),
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
+      body: SafeArea(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.admin_panel_settings_rounded,
-                size: 76,
-                color: green,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Welcome Header Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppTheme.forestGreen,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.forestGreen.withValues(alpha: 0.15),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.softGold.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppTheme.softGold.withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.admin_panel_settings_rounded,
+                                color: AppTheme.softGold,
+                                size: 14,
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'DEMO PLATFORM DATA',
+                                style: TextStyle(
+                                  color: AppTheme.softGold,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Welcome to the $role Dashboard',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Monitor system metrics, platform activity, and user management statistics.',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  const Text(
+                    'System Overview',
+                    style: TextStyle(
+                      color: AppTheme.textDark,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Demonstration statistics for platform monitoring',
+                    style: TextStyle(
+                      color: AppTheme.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Three Statistics Cards
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isWide = constraints.maxWidth >= 600;
+                      final double cardWidth = isWide
+                          ? (constraints.maxWidth - 24) / 3
+                          : constraints.maxWidth;
+
+                      final stats = [
+                        const _AdminStat(
+                          title: 'Users',
+                          value: '1,420',
+                          subtitle: 'Students, Teachers & Admins',
+                          icon: Icons.people_outline_rounded,
+                          color: AppTheme.forestGreen,
+                        ),
+                        const _AdminStat(
+                          title: 'Courses',
+                          value: '12',
+                          subtitle: 'Active Tajweed & Hifz Courses',
+                          icon: Icons.school_outlined,
+                          color: Color(0xFF99752C),
+                        ),
+                        const _AdminStat(
+                          title: 'Platform Activity',
+                          value: '98%',
+                          subtitle: 'System Uptime & Engagement',
+                          icon: Icons.insights_rounded,
+                          color: Color(0xFF4778A8),
+                        ),
+                      ];
+
+                      if (!isWide) {
+                        return Column(
+                          children: stats.map((stat) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: stat,
+                            );
+                          }).toList(),
+                        );
+                      }
+
+                      return Row(
+                        children: stats.map((stat) {
+                          return SizedBox(
+                            width: cardWidth,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: stat,
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.forestGreen,
+                        side: const BorderSide(color: AppTheme.forestGreen),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Back to Login'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  const Center(
+                    child: Text(
+                      'Administrative features are for demonstration purposes.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppTheme.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              Text(
-                'Welcome to the $role Dashboard',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: green,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminStat extends StatelessWidget {
+  const _AdminStat({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8E4D9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: 22,
                 ),
               ),
-              const SizedBox(height: 12),
+              const Spacer(),
               Text(
-                role == 'Admin'
-                    ? 'Your admin dashboard will be built next.'
-                    : 'Dashboard coming soon.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15),
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LoginScreen(),
-                    ),
-                        (route) => false,
-                  );
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Back to Login'),
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.textDark,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

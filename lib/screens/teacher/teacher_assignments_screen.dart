@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-const Color _green = Color(0xFF174D3A);
-const Color _cream = Color(0xFFFAF7EF);
-const Color _text = Color(0xFF26352D);
-const Color _muted = Color(0xFF78847B);
-const Color _gold = Color(0xFFC99A35);
+import '../../theme/app_theme.dart';
+
+const Color _green = AppTheme.forestGreen;
+const Color _cream = AppTheme.warmCream;
+const Color _text = AppTheme.textDark;
+const Color _muted = AppTheme.textMuted;
+const Color _gold = AppTheme.softGold;
 
 class TeacherAssignmentsScreen extends StatefulWidget {
   const TeacherAssignmentsScreen({super.key});

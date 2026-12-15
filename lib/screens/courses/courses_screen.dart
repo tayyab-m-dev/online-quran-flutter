@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
 import '../../widgets/course_card.dart';
 import 'course_details_screen.dart';
 
@@ -16,12 +18,12 @@ class CoursesScreen extends StatefulWidget {
 }
 
 class _CoursesScreenState extends State<CoursesScreen> {
-  static const Color cream = Color(0xFFFFFBF3);
-  static const Color primary = Color(0xFF136B54);
-  static const Color primaryDark = Color(0xFF0E5340);
-  static const Color gold = Color(0xFFE3BF73);
-  static const Color ink = Color(0xFF1B2B26);
-  static const Color muted = Color(0xFF5F6F69);
+  static const Color cream = AppTheme.warmCream;
+  static const Color primary = AppTheme.forestGreen;
+  static const Color primaryDark = Color(0xFF0F3628);
+  static const Color gold = AppTheme.softGold;
+  static const Color ink = AppTheme.textDark;
+  static const Color muted = AppTheme.textMuted;
   static const Color border = Color(0xFFE8E2D3);
 
   final TextEditingController _searchController =

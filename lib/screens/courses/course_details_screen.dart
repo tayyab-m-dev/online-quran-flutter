@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
 import '../../widgets/course_card.dart';
 import '../../widgets/section_title.dart';
 
@@ -25,10 +26,10 @@ class CourseDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: appCream,
+      backgroundColor: AppTheme.warmCream,
       appBar: AppBar(
-        backgroundColor: appCream,
-        foregroundColor: appInk,
+        backgroundColor: AppTheme.warmCream,
+        foregroundColor: AppTheme.textDark,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
@@ -81,7 +82,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   icon: const Icon(Icons.menu_book_rounded),
                   label: const Text('Enroll in This Course'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: appEmerald,
+                    backgroundColor: AppTheme.forestGreen,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(54),
                     textStyle: const TextStyle(
@@ -99,7 +100,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 'Your learning journey starts with one lesson.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: appMuted,
+                  color: AppTheme.textMuted,
                   fontSize: 12,
                 ),
               ),
@@ -118,14 +119,14 @@ class CourseDetailsScreen extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            appEmerald,
+            AppTheme.forestGreen,
             Color(0xFF194637),
           ],
         ),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-            color: appEmerald.withValues(alpha: 0.14),
+            color: AppTheme.forestGreen.withValues(alpha: 0.14),
             blurRadius: 22,
             offset: const Offset(0, 9),
           ),
@@ -142,16 +143,16 @@ class CourseDetailsScreen extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: appGold.withValues(alpha: 0.15),
+                  color: AppTheme.softGold.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(30),
                   border: Border.all(
-                    color: appGold.withValues(alpha: 0.4),
+                    color: AppTheme.softGold.withValues(alpha: 0.4),
                   ),
                 ),
                 child: Text(
                   course.category.toUpperCase(),
                   style: const TextStyle(
-                    color: appGold,
+                    color: AppTheme.softGold,
                     fontSize: 10,
                     letterSpacing: 1,
                     fontWeight: FontWeight.w800,
@@ -161,7 +162,7 @@ class CourseDetailsScreen extends StatelessWidget {
               const Spacer(),
               const Icon(
                 Icons.auto_awesome_rounded,
-                color: appGold,
+                color: AppTheme.softGold,
               ),
             ],
           ),
@@ -175,7 +176,7 @@ class CourseDetailsScreen extends StatelessWidget {
             ),
             child: Icon(
               course.icon,
-              color: appGold,
+              color: AppTheme.softGold,
               size: 40,
             ),
           ),
@@ -242,7 +243,7 @@ class CourseDetailsScreen extends StatelessWidget {
             ),
             child: const Icon(
               Icons.person_rounded,
-              color: appEmerald,
+              color: AppTheme.forestGreen,
               size: 32,
             ),
           ),
@@ -254,7 +255,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 Text(
                   course.instructor,
                   style: const TextStyle(
-                    color: appInk,
+                    color: AppTheme.textDark,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
@@ -263,7 +264,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 const Text(
                   'Guidance for your Quran learning journey.',
                   style: TextStyle(
-                    color: appMuted,
+                    color: AppTheme.textMuted,
                     fontSize: 13,
                     height: 1.5,
                   ),
@@ -301,7 +302,7 @@ class CourseDetailsScreen extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.check_circle_rounded,
-                  color: appEmerald,
+                  color: AppTheme.forestGreen,
                   size: 21,
                 ),
                 const SizedBox(width: 12),
@@ -309,7 +310,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   child: Text(
                     outcome,
                     style: const TextStyle(
-                      color: appInk,
+                      color: AppTheme.textDark,
                       fontSize: 14,
                       height: 1.5,
                     ),
@@ -339,14 +340,14 @@ class CourseDetailsScreen extends StatelessWidget {
           children: [
             Icon(
               Icons.menu_book_rounded,
-              color: appEmerald,
+              color: AppTheme.forestGreen,
               size: 34,
             ),
             SizedBox(height: 10),
             Text(
               'Lessons coming soon',
               style: TextStyle(
-                color: appInk,
+                color: AppTheme.textDark,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -381,13 +382,13 @@ class CourseDetailsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: lesson.isPreview
                         ? const Color(0xFFE5EFE8)
-                        : appCream,
+                        : AppTheme.warmCream,
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Text(
                     '${index + 1}'.padLeft(2, '0'),
                     style: const TextStyle(
-                      color: appEmerald,
+                      color: AppTheme.forestGreen,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -395,7 +396,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 title: Text(
                   lesson.title,
                   style: const TextStyle(
-                    color: appInk,
+                    color: AppTheme.textDark,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -407,13 +408,13 @@ class CourseDetailsScreen extends StatelessWidget {
                       const Icon(
                         Icons.schedule_rounded,
                         size: 14,
-                        color: appMuted,
+                        color: AppTheme.textMuted,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         lesson.duration,
                         style: const TextStyle(
-                          color: appMuted,
+                          color: AppTheme.textMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -424,7 +425,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   lesson.isPreview
                       ? Icons.play_circle_outline_rounded
                       : Icons.lock_outline_rounded,
-                  color: appEmerald,
+                  color: AppTheme.forestGreen,
                 ),
                 onTap: () {
                   if (lesson.isPreview) {
@@ -470,7 +471,7 @@ class CourseDetailsScreen extends StatelessWidget {
         children: [
           Icon(
             Icons.lightbulb_outline_rounded,
-            color: appEmerald,
+            color: AppTheme.forestGreen,
             size: 23,
           ),
           SizedBox(width: 12),
@@ -481,7 +482,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 Text(
                   'A little consistency goes a long way',
                   style: TextStyle(
-                    color: appInk,
+                    color: AppTheme.textDark,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
@@ -491,7 +492,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   'Set aside regular time for learning and review '
                       'each lesson before moving forward.',
                   style: TextStyle(
-                    color: appMuted,
+                    color: AppTheme.textMuted,
                     fontSize: 13,
                     height: 1.6,
                   ),
@@ -520,7 +521,7 @@ class _HeroStat extends StatelessWidget {
       children: [
         Icon(
           icon,
-          color: appGold,
+          color: AppTheme.softGold,
           size: 19,
         ),
         const SizedBox(width: 8),
