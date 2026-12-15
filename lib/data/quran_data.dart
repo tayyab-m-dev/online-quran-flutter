@@ -124,6 +124,58 @@ class QuranData {
     return requestedAyahNumber;
   }
 
+  static const Map<int, Map<int, Map<String, String>>> _authenticSurahs = {
+    // Surah 1: Al-Fatiha
+    1: {
+      1: {'arabic': 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 'translation': 'In the name of Allah, the Entirely Merciful, the Especially Merciful.'},
+      2: {'arabic': 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', 'translation': '[All] praise is [due] to Allah, Lord of the worlds -'},
+      3: {'arabic': 'الرَّحْمَٰنِ الرَّحِيمِ', 'translation': 'The Entirely Merciful, the Especially Merciful,'},
+      4: {'arabic': 'مَالِكِ يَوْمِ الدِّينِ', 'translation': 'Sovereign of the Day of Recompense.'},
+      5: {'arabic': 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', 'translation': 'It is You we worship and You we ask for help.'},
+      6: {'arabic': 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', 'translation': 'Guide us to the straight path -'},
+      7: {'arabic': 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', 'translation': 'The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.'},
+    },
+    // Surah 2: Al-Baqarah (Ayat al-Kursi #255)
+    2: {
+      255: {'arabic': 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ', 'translation': 'Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth...'},
+    },
+    // Surah 94: Ash-Sharh
+    94: {
+      1: {'arabic': 'أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ', 'translation': 'Did We not expand for you, [O Muhammad], your breast?'},
+      2: {'arabic': 'وَوَضَعْنَا عَنْكَ وِزْرَكَ', 'translation': 'And We removed from you your burden'},
+      3: {'arabic': 'الَّذِي أَنْقَضَ ظَهْرَكَ', 'translation': 'Which had weighed upon your back'},
+      4: {'arabic': 'وَرَفَعْنَا لَكَ ذِكْرَكَ', 'translation': 'And raised high for you your repute.'},
+      5: {'arabic': 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', 'translation': 'For indeed, with hardship comes ease.'},
+      6: {'arabic': 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', 'translation': 'Indeed, with hardship comes ease.'},
+      7: {'arabic': 'فَإِذَا فَرَغْتَ فَانْصَبْ', 'translation': 'So when you have finished [your duties], then stand up [for worship].'},
+      8: {'arabic': 'وَإِلَىٰ رَبِّكَ فَارْغَبْ', 'translation': 'And to your Lord direct [your] longing.'},
+    },
+    // Surah 112: Al-Ikhlas
+    112: {
+      1: {'arabic': 'قُلْ هُوَ اللَّهُ أَحَدٌ', 'translation': 'Say, "He is Allah, [who is] One,'},
+      2: {'arabic': 'اللَّهُ الصَّمَدُ', 'translation': 'Allah, the Eternal Refuge.'},
+      3: {'arabic': 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'translation': 'He neither begets nor is born,'},
+      4: {'arabic': 'وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', 'translation': 'Nor is there to Him any equivalent."'},
+    },
+    // Surah 113: Al-Falaq
+    113: {
+      1: {'arabic': 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', 'translation': 'Say, "I seek refuge in the Lord of daybreak'},
+      2: {'arabic': 'مِنْ شَرِّ مَا خَلَقَ', 'translation': 'From the evil of that which He created'},
+      3: {'arabic': 'وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ', 'translation': 'And from the evil of darkness when it settles'},
+      4: {'arabic': 'وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ', 'translation': 'And from the evil of the blowers in knots'},
+      5: {'arabic': 'وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ', 'translation': 'And from the evil of an envier when he envies."'},
+    },
+    // Surah 114: An-Nas
+    114: {
+      1: {'arabic': 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'translation': 'Say, "I seek refuge in the Lord of mankind,'},
+      2: {'arabic': 'مَلِكِ النَّاسِ', 'translation': 'The Sovereign of mankind.'},
+      3: {'arabic': 'إِلَٰهِ النَّاسِ', 'translation': 'The God of mankind,'},
+      4: {'arabic': 'مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ', 'translation': 'From the evil of the retreating whisperer -'},
+      5: {'arabic': 'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', 'translation': 'Who whispers into the breasts of mankind -'},
+      6: {'arabic': 'مِنَ الْجِنَّةِ وَالنَّاسِ', 'translation': 'From among the jinn and mankind."'},
+    },
+  };
+
   static List<Ayah> getSampleAyahsForSurah(
     Surah surah, {
     Set<int>? bookmarkedAyahs,
@@ -137,6 +189,10 @@ class QuranData {
       ayahNumbers.addAll([1, 2, 3, 4, 5, 6, 7]);
     } else if (surah.number == 94) {
       ayahNumbers.addAll([1, 2, 3, 4, 5, 6, 7, 8]);
+    } else if (surah.number == 112 || surah.number == 113) {
+      ayahNumbers.addAll([1, 2, 3, 4, 5]);
+    } else if (surah.number == 114) {
+      ayahNumbers.addAll([1, 2, 3, 4, 5, 6]);
     } else {
       ayahNumbers.addAll([1, 2, 3, 4, 5]);
       if (targetAyahNumber != null) {
@@ -150,10 +206,16 @@ class QuranData {
     }
 
     return ayahNumbers.map((ayahNum) {
+      final authentic = _authenticSurahs[surah.number]?[ayahNum];
+      final arabicText = authentic?['arabic'] ??
+          '[Sample Ayah Text: Surah ${surah.englishName} (${surah.number}:$ayahNum)]';
+      final translation = authentic?['translation'] ??
+          '[Sample Translation: Surah ${surah.englishName} Ayah $ayahNum]';
+
       return Ayah(
         number: ayahNum,
-        arabicText: '[Verified Arabic Ayah Text: Surah ${surah.englishName} (${surah.number}:$ayahNum)]',
-        translation: '[Verified Translation: Surah ${surah.englishName} Ayah $ayahNum]',
+        arabicText: arabicText,
+        translation: translation,
         isBookmarked: isBookmarked.contains(ayahNum),
       );
     }).toList();

@@ -5,7 +5,7 @@ import 'package:online_quran_flutter/screens/quran/quran_reader_screen.dart';
 
 void main() {
   testWidgets('QuranReaderScreen displays Surah info, Ayah list, placeholders and Bismillah', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -18,14 +18,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify Surah header info
+    // Verify Surah header info & authentic text
     expect(find.text('1. Al-Fatiha'), findsOneWidget);
     expect(find.text('الفاتحة'), findsWidgets);
     expect(find.text('بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ'), findsOneWidget);
-
-    // Verify placeholder text presence
-    expect(find.textContaining('[Verified Arabic Ayah Text'), findsWidgets);
-    expect(find.textContaining('[Verified Translation'), findsWidgets);
+    expect(find.textContaining('In the name of Allah, the Entirely Merciful'), findsWidgets);
+    expect(find.textContaining('[All] praise is [due] to Allah'), findsWidgets);
   });
 
   testWidgets('QuranReaderScreen highlights selected initialAyahNumber and handles invalid numbers safely', (tester) async {
