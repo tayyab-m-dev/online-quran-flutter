@@ -69,7 +69,7 @@ class WelcomeScreen extends StatelessWidget {
                               const _WelcomeArch(),
                               const SizedBox(height: 18),
                               Text(
-                                'Welcome to TILAWA',
+                                'Welcome to ${AppBrand.appName}',
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context)
                                     .textTheme
@@ -176,7 +176,7 @@ class _BrandLockup extends StatelessWidget {
       const TilawaMark(size: 62),
       const SizedBox(height: 2),
       Text(
-        AppBrand.name.toUpperCase(),
+        AppBrand.appName,
         style: const TextStyle(
           fontFamily: 'CormorantGaramond',
           color: AppColors.emerald,

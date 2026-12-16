@@ -274,7 +274,7 @@ class _TeacherAssignmentsScreenState extends State<TeacherAssignmentsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppBrand.academy,
+                  '${AppBrand.appName} Academy',
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.bold,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/api/api_auth_service.dart';
+import '../../theme/app_brand.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
 import 'auth_screen.dart';
@@ -57,8 +58,8 @@ class _GuestLoginSheet extends StatelessWidget {
               children: [
                 const TilawaMark(size: 64),
                 const SizedBox(height: 18),
-                const Text(
-                  'Create your free Tilawa account to track your Quran journey.',
+                Text(
+                  'Create your free ${AppBrand.appName} account to track your Quran journey.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.ink,

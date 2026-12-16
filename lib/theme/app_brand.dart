@@ -1,12 +1,9 @@
-/// The one place that holds the app's name. Change it here and every screen
-/// follows (the Android launcher label lives in AndroidManifest.xml).
+/// Central Flutter UI brand metadata; platform labels mirror [appName].
 class AppBrand {
   AppBrand._();
 
-  static const String name = 'Tilawa';
-  static const String fullName = 'Tilawa Quran App';
+  static const String appName = 'Tilawah';
+  static const String fullName = '$appName Quran App';
   static const String tagline = 'Read • Learn • Grow';
   static const String subtitle = 'Your Quran Reading and Learning Companion';
-  static const String academy = 'Tilawa Academy';
-  static const String academyUpper = 'TILAWA ACADEMY';
 }

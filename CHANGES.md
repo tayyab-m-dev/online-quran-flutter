@@ -1,5 +1,5 @@
-# Latest applied UI update: Tilawa redesign (reference image)
-- App renamed from the NOOR placeholder to **Tilawa** (`lib/theme/app_brand.dart`, Android label, web title/manifest, pubspec description).
+# Latest applied UI update: Tilawah branding
+- App name is **Tilawah** (`lib/theme/app_brand.dart`, Android/iOS labels, web title/manifest, pubspec description).
 - NEW lib/theme/app_theme.dart, app_brand.dart, ornaments.dart (emerald / ivory / gold design system).
 - NEW Splash, Welcome and combined Login/Register screens; startup flow in main.dart (guest access kept).
 - Home redesigned: greeting, data-driven Continue Reading card, Quick Access, Daily Goal, Learning list.
@@ -19,7 +19,7 @@ NEW
 - Bottom navigation: Home, Quran, Courses, Teacher, Profile. Teacher hub links the 6 existing teacher screens.
 - Sources and licenses screen (attribution).
 - Login (Firebase Authentication, email + password): sign up, sign in, password reset, email verification, sign out, delete account (Play requirement). Reading the Quran needs no account. Profile tab shows the account.
-- Android: INTERNET permission, app label "Online Quran".
+- Android: INTERNET permission, app label "Tilawah".
 - lib/main.dart replaced (was the counter demo). Existing screens are unchanged.
 
 NOT DONE (needs decisions / real devices)

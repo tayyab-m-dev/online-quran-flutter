@@ -7,7 +7,7 @@ import '../../theme/app_brand.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
 
-/// Emerald splash with a gold geometric border, Tilawa mark and mosque skyline.
+/// Emerald splash with a gold geometric border, Tilawah mark and mosque skyline.
 class SplashScreen extends StatefulWidget {
   final VoidCallback onDone;
   const SplashScreen({super.key, required this.onDone});
@@ -112,7 +112,7 @@ class _SplashScreenState extends State<SplashScreen>
                 const TilawaMark(size: 160),
                 const SizedBox(height: 8),
                 Text(
-                  AppBrand.name.toUpperCase(),
+                  AppBrand.appName,
                   style: const TextStyle(
                     fontFamily: 'CormorantGaramond',
                     color: AppColors.goldSoft,

@@ -1,11 +1,12 @@
-# Tilawa Quran App: project handoff
+# Tilawah Quran App: project handoff
 
 Flutter + Firebase app (Quran reader in Arabic / English / Urdu, audio recitation,
 courses, assignments, quizzes, teacher tools). Dart package name is still
-`online_quran_flutter` (renaming it would touch every test import). The visible
-app name is **Tilawa** and is defined in one place: `lib/theme/app_brand.dart`.
+`online_quran_flutter` (renaming it would touch every test import). Flutter UI
+uses the centralized brand name in `lib/theme/app_brand.dart`; platform display
+metadata mirrors **Tilawah**.
 
-## Design system (from the NOOR reference image)
+## Design system
 - `lib/theme/app_theme.dart`: palette (emerald #0B563F, ivory #F6F3E9, gold #D8B85E) + ThemeData
 - `lib/theme/ornaments.dart`: drawn-in-code ornaments: mosque skyline, crescent, gold corner
   geometry, 8-point star badge, arch logo, open Quran on a stand

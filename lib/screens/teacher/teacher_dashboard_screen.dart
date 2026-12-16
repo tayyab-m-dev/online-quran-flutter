@@ -206,7 +206,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                AppBrand.academyUpper,
+                '${AppBrand.appName} Academy',
                 style: TextStyle(
                   color: teacherGreen,
                   fontSize: 15,

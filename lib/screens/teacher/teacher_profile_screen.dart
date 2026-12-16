@@ -292,7 +292,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                         const SizedBox(height: 25),
                         _buildSectionHeading(
                           'Teaching Subjects',
-                          'Areas you teach at ${AppBrand.academy}',
+                          'Areas you teach at ${AppBrand.appName} Academy',
                         ),
                         const SizedBox(height: 14),
                         _buildSubjects(),
@@ -354,7 +354,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppBrand.academy,
+                  '${AppBrand.appName} Academy',
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.bold,

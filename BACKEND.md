@@ -1,6 +1,6 @@
 # Backend integration
 
-The app has legacy Firebase/Firestore features and a local Express + MySQL API.
+The Tilawah app has legacy Firebase/Firestore features and a local Express + MySQL API.
 Student account, dashboard, and course features use
 `online_quran_backend_recovery` with the existing `quran_db` database. Do not
 apply the legacy integer-ID

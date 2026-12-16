@@ -358,7 +358,7 @@ class ArchLogo extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  AppBrand.name.toUpperCase(),
+                  AppBrand.appName,
                   style: TextStyle(
                     fontFamily: 'serif',
                     color: AppColors.goldSoft,

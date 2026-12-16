@@ -318,7 +318,7 @@ void main() {
       await tester.pumpAndSettle();
 
       const prompt =
-          'Create your free Tilawa account to track your Quran journey.';
+          'Create your free Tilawah account to track your Quran journey.';
       expect(find.text(prompt), findsNothing);
 
       await tester.tap(find.byTooltip('Bookmark selected Ayah'));
@@ -373,7 +373,9 @@ void main() {
     await tester.tap(find.text('Bookmarks'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Create your free Tilawa account to track your Quran journey.'),
+      find.text(
+        'Create your free Tilawah account to track your Quran journey.',
+      ),
       findsOneWidget,
     );
 
@@ -426,7 +428,9 @@ void main() {
     await tester.tap(find.byTooltip('Bookmark selected Ayah'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Create your free Tilawa account to track your Quran journey.'),
+      find.text(
+        'Create your free Tilawah account to track your Quran journey.',
+      ),
       findsNothing,
     );
     expect(UserStateService.instance.isBookmarked(77, 1), isTrue);
