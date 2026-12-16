@@ -1,15 +1,15 @@
 # Backend integration
 
-The app currently has legacy Firebase/Firestore features and a local Express +
-MySQL API. Sprint 2 account registration, login, account approval status and
-support requests use `online_quran_backend_recovery` with the existing
-`quran_db` database. Do not apply the legacy integer-ID
+The app has legacy Firebase/Firestore features and a local Express + MySQL API.
+Student account, dashboard, and course features use
+`online_quran_backend_recovery` with the existing `quran_db` database. Do not
+apply the legacy integer-ID
 `online_quran_backend_recovery/database/schema.sql` to `quran_db`.
 
 Guest Quran reading remains available from bundled Quran assets and does not
 require Firebase or a MySQL account. New Student Portal features should use the
-Express/MySQL API; Firebase-backed features will be migrated in their
-corresponding Sprint 2 parts.
+Express/MySQL API; remaining Firebase-backed features will be migrated in
+their corresponding sprints.
 
 For a physical Android phone, start the API on port 5000 and run
 `adb reverse tcp:5000 tcp:5000`. Plain HTTP is enabled only in debug builds.
@@ -26,10 +26,36 @@ Protected API requests re-check the account role and approval status in MySQL.
 Approvals are performed with the backend's local dry-run-first tool, not an
 admin screen.
 
+The approved-student dashboard uses `GET /api/student/dashboard`. Signed-in
+reading and listening are recorded with the student session token; requests
+derive the student ID on the server and reject non-students or inactive
+accounts. Guest Quran reading and its local bookmarks/position remain
+available without API activity uploads. Students without a configured reading
+goal receive a default target of 10 Ayahs. A local day counts toward a streak
+only after the student's active supported daily reading target is reached;
+listening alone does not qualify.
+
+## Student course features
+
+- `GET /api/courses` supplies the published catalog from MySQL.
+- Course applications are submitted to `POST /api/student/applications` and
+  their status/history comes from `GET /api/student/applications`.
+- `GET /api/student/courses/mine` returns only approved courses with an
+  assigned verified teacher.
+- Course details and lesson status changes are server-gated by approval,
+  active enrollment, and teacher assignment.
+
+Flutter web continues to use port 8080. For local development, run the API on
+port 5000 and launch with:
+
+```powershell
+flutter run -d web-server --web-port 8080 --dart-define=API_BASE_URL=http://127.0.0.1:5000
+```
+
 ## Legacy Firebase integration
 
-The existing Cloud Firestore APIs below still serve legacy screens and will
-remain until their Sprint 2 replacements are implemented.
+The existing Cloud Firestore APIs below still serve legacy teacher, assignment,
+attendance, and quiz screens until their corresponding sprint replacements.
 
 ## One-time setup
 1. `flutter pub add cloud_firestore`
@@ -63,8 +89,8 @@ only teachers write courses/assignments/attendance. Roles are set via admin scri
 ## Screens connected to the backend
 | Screen | Behaviour |
 |---|---|
-| Courses list | Live published courses; sample courses shown if none/offline |
-| Course details | Loads lessons; **Enroll** button writes an enrollment (needs sign-in) |
+| Student courses catalog | Published MySQL courses, seat availability, and application form |
+| Student course details | Loads only after application approval and teacher assignment |
 | Teacher > Attendance | Loads your courses + enrolled students; **Save Attendance** stores the day's register |
 | Login / Sign-up | Creates `users/{uid}` profile (role = student) |
 

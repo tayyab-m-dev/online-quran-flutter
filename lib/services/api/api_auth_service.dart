@@ -173,6 +173,35 @@ class ApiAuthService {
     );
   }
 
+  Future<Map<String, String>> activeStudentHeaders() async {
+    final session = await getCurrentSession();
+    if (session?['status'] != 'ACTIVE' || session?['role'] != 'student') {
+      throw StateError('An active student account is required.');
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_tokenKey);
+    if (token == null || token.isEmpty) {
+      throw StateError('Please sign in again.');
+    }
+
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
+  }
+
+  Future<bool> hasActiveStudentSession() async {
+    final session = await getCurrentSession();
+    if (session?['status'] != 'ACTIVE' || session?['role'] != 'student') {
+      return false;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_tokenKey);
+    return token != null && token.isNotEmpty;
+  }
+
   Future<String> contactSupport(String message) async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_tokenKey);

@@ -9,9 +9,12 @@ import 'package:online_quran_flutter/screens/auth/auth_screen.dart';
 import 'package:online_quran_flutter/screens/home/home_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_reader_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_list_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_dashboard_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_course_application_screen.dart';
 import 'package:online_quran_flutter/services/quran_repository.dart';
 import 'package:online_quran_flutter/services/recitation_service.dart';
 import 'package:online_quran_flutter/services/user_state_service.dart';
+import 'package:online_quran_flutter/widgets/course_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Builds a tiny 114-surah fixture (1 verse each) so the parser can be tested
@@ -62,6 +65,81 @@ Future<void> _pumpSurahList(WidgetTester tester) async {
   await tester.pumpWidget(const MaterialApp(home: SurahListScreen()));
   await tester.pump();
 }
+
+Map<String, dynamic> _dashboardFixture() => {
+  'profile': {'full_name': 'Amina Example', 'avatar_url': null},
+  'stats': {
+    'current_streak': 2,
+    'longest_streak': 3,
+    'total_ayahs_read': 14,
+    'active_courses': 1,
+    'completed_lessons': 1,
+  },
+  'continue_reading': {
+    'surah_number': 2,
+    'surah_name': 'Al-Baqarah',
+    'last_ayah': 5,
+    'total_ayahs': 286,
+    'progress': 0.02,
+  },
+  'daily_goal': {
+    'type': 'AYAHS_COUNT',
+    'target': 10,
+    'ayahs_read_today': 2,
+    'listening_seconds_today': 30,
+    'translation_ayahs_today': 1,
+    'completed': false,
+    'progress': 0.2,
+  },
+  'streak': {
+    'current': 2,
+    'longest': 3,
+    'days': [
+      for (var i = 1; i <= 7; i++)
+        {
+          'date': '2026-03-${i.toString().padLeft(2, '0')}',
+          'qualified': i <= 2,
+          'is_today': i == 2,
+        },
+    ],
+  },
+  'courses': [
+    {
+      'id': 'course-1',
+      'title': 'TEST Tajwid',
+      'teacher_name': 'Teacher Example',
+      'total_lessons': 2,
+      'completed_lessons': 1,
+      'progress': 0.5,
+      'next_class_title': null,
+      'next_class_start': null,
+    },
+  ],
+};
+
+Map<String, dynamic> _emptyDashboardFixture() => {
+  'profile': {'full_name': 'Student Example', 'avatar_url': null},
+  'stats': {
+    'current_streak': 0,
+    'longest_streak': 0,
+    'total_ayahs_read': 0,
+    'active_courses': 0,
+    'completed_lessons': 0,
+  },
+  'continue_reading': null,
+  'daily_goal': {
+    'type': 'AYAHS_COUNT',
+    'target': 10,
+    'is_default': true,
+    'ayahs_read_today': 0,
+    'listening_seconds_today': 0,
+    'translation_ayahs_today': 0,
+    'completed': false,
+    'progress': 0,
+  },
+  'streak': {'current': 0, 'longest': 0, 'days': <Map<String, dynamic>>[]},
+  'courses': <Map<String, dynamic>>[],
+};
 
 void main() {
   group('parseQuranJson', () {
@@ -391,6 +469,191 @@ void main() {
       expect(find.text('10/12/2026'), findsOneWidget);
     },
   );
+
+  testWidgets('student dashboard uses two stat columns on phones', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentDashboardScreen(
+          onOpenQuran: () {},
+          onOpenCourses: () {},
+          onOpenMyCourses: () {},
+          onOpenProgress: () {},
+          onOpenProfile: () {},
+          loadDashboard: () async => _dashboardFixture(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final streakPosition = tester.getTopLeft(find.text('Current Streak'));
+    final readingPosition = tester.getTopLeft(find.text('Total Reading'));
+    final coursesPosition = tester.getTopLeft(find.text('Active Courses'));
+    expect((streakPosition.dy - readingPosition.dy).abs(), lessThan(1));
+    expect(coursesPosition.dy, greaterThan(streakPosition.dy));
+    expect(find.text('Amina Example'), findsOneWidget);
+    expect(find.text('TEST Tajwid'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student dashboard uses one stat row on wide screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentDashboardScreen(
+          onOpenQuran: () {},
+          onOpenCourses: () {},
+          onOpenMyCourses: () {},
+          onOpenProgress: () {},
+          onOpenProfile: () {},
+          loadDashboard: () async => _dashboardFixture(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final streakPosition = tester.getTopLeft(find.text('Current Streak'));
+    final readingPosition = tester.getTopLeft(find.text('Total Reading'));
+    final coursesPosition = tester.getTopLeft(find.text('Active Courses'));
+    expect((streakPosition.dy - readingPosition.dy).abs(), lessThan(1));
+    expect((streakPosition.dy - coursesPosition.dy).abs(), lessThan(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student dashboard shows honest zero and empty states', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentDashboardScreen(
+          onOpenQuran: () {},
+          onOpenCourses: () {},
+          onOpenMyCourses: () {},
+          onOpenProgress: () {},
+          onOpenProfile: () {},
+          loadDashboard: () async => _emptyDashboardFixture(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 days'), findsOneWidget);
+    expect(find.text('0 ayahs'), findsOneWidget);
+    expect(find.text('Start your reading journey'), findsOneWidget);
+    expect(find.text('Target: 10 ayahs (default)'), findsOneWidget);
+    expect(find.text('No active courses yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dashboard load errors have a working retry state', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentDashboardScreen(
+          onOpenQuran: () {},
+          onOpenCourses: () {},
+          onOpenMyCourses: () {},
+          onOpenProgress: () {},
+          onOpenProfile: () {},
+          loadDashboard: () async {
+            attempts += 1;
+            if (attempts == 1) throw StateError('offline');
+            return _emptyDashboardFixture();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load your dashboard.'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('No active courses yet.'), findsOneWidget);
+    expect(attempts, 2);
+  });
+
+  testWidgets('course catalog card shows teacher, seats, and Apply Now', (
+    tester,
+  ) async {
+    var applied = false;
+    final course = Course(
+      id: 'course-id',
+      title: 'TEST - Quran Reading',
+      instructor: 'TEST Teacher',
+      level: 'Beginner',
+      duration: 'TEST only',
+      category: 'TEST',
+      description: 'A labelled test course.',
+      instructorBio: '',
+      students: 0,
+      seatCapacity: 5,
+      availableSeats: 5,
+      icon: Icons.menu_book,
+      lessons: const [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [CourseCard(course: course, onTap: () => applied = true)],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('TEST - Quran Reading'), findsOneWidget);
+    expect(find.text('TEST Teacher'), findsOneWidget);
+    expect(find.text('5 seats left'), findsOneWidget);
+    await tester.tap(find.text('Apply Now'));
+    expect(applied, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('course application form validates required information', (
+    tester,
+  ) async {
+    final course = Course(
+      id: 'c2d6cbb6-50c0-4bdb-93ef-1b9cc9e6d5aa',
+      title: 'TEST - Quran Reading',
+      instructor: 'TEST Teacher',
+      level: 'Beginner',
+      duration: 'TEST only',
+      category: 'TEST',
+      description: 'A labelled test course.',
+      instructorBio: '',
+      students: 0,
+      icon: Icons.menu_book,
+      lessons: const [],
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: StudentCourseApplicationScreen(course: course)),
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Application'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select your reading level.'), findsOneWidget);
+    expect(find.text('Learning goals is required.'), findsOneWidget);
+    expect(find.text('Preferred schedule is required.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 IconButton _buttonByTooltip(WidgetTester tester, String tooltip) =>

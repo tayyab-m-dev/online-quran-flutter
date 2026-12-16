@@ -9,6 +9,9 @@ import 'screens/courses/courses_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/quran/surah_list_screen.dart';
 import 'screens/splash/splash_screen.dart';
+import 'screens/student/student_dashboard_screen.dart';
+import 'screens/student/student_my_courses_screen.dart';
+import 'screens/student/student_portal_screens.dart';
 import 'screens/teacher/teacher_hub_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
 import 'services/api/api_auth_service.dart';
@@ -134,6 +137,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   _UserRole _role = _UserRole.student;
   bool _roleLoaded = false;
+  bool _activeStudent = false;
   int _index = 0;
 
   late final Widget _home = HomeScreen(
@@ -160,9 +164,20 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _refreshRole() async {
     var newRole = _UserRole.student;
+    var activeStudent = false;
 
     try {
-      final apiRole = await ApiAuthService.instance.getCurrentRole();
+      final session = await ApiAuthService.instance.getCurrentSession();
+      String? apiRole;
+      if (session?['role'] == 'student' && session?['status'] == 'ACTIVE') {
+        final verified = await ApiAuthService.instance.refreshCurrentSession();
+        if (verified['role'] == 'student' && verified['status'] == 'ACTIVE') {
+          apiRole = 'student';
+          activeStudent = true;
+        }
+      } else {
+        apiRole = await ApiAuthService.instance.getCurrentRole();
+      }
 
       if (apiRole != null) {
         if (apiRole == 'admin') {
@@ -185,6 +200,8 @@ class _MainShellState extends State<MainShell> {
         _index = 0;
       }
 
+      if (_activeStudent != activeStudent) _index = 0;
+      _activeStudent = activeStudent;
       _roleLoaded = true;
     });
   }
@@ -192,6 +209,27 @@ class _MainShellState extends State<MainShell> {
   List<Widget> get _pages {
     switch (_role) {
       case _UserRole.student:
+        if (_activeStudent) {
+          return [
+            StudentDashboardScreen(
+              onOpenQuran: () => setState(() => _index = 1),
+              onOpenCourses: () => setState(() => _index = 2),
+              onOpenMyCourses: () {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const StudentMyCoursesScreen(),
+                  ),
+                );
+              },
+              onOpenProgress: () => setState(() => _index = 3),
+              onOpenProfile: () => setState(() => _index = 4),
+            ),
+            _quran,
+            _courses,
+            const StudentPortalComingSoonScreen(title: 'Progress'),
+            _account,
+          ];
+        }
         return [_home, _quran, _courses, _account];
 
       case _UserRole.teacher:
@@ -205,6 +243,35 @@ class _MainShellState extends State<MainShell> {
   List<NavigationDestination> get _destinations {
     switch (_role) {
       case _UserRole.student:
+        if (_activeStudent) {
+          return const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_stories_outlined),
+              selectedIcon: Icon(Icons.auto_stories),
+              label: 'Quran',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Courses',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ];
+        }
         return const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

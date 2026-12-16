@@ -1,4 +1,3 @@
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -16,6 +15,8 @@ IconData iconForCategory(String category) {
       return Icons.auto_stories_rounded;
     case 'arabic':
       return Icons.translate_rounded;
+    case 'test':
+      return Icons.science_rounded;
     default:
       return Icons.menu_book_rounded;
   }
@@ -26,24 +27,34 @@ Course courseFromMap(Map<String, dynamic> m) {
   final title = (m['title'] ?? '').toString();
   final level = (m['level'] ?? 'Beginner').toString();
 
-  final category = title.toLowerCase().contains('tajweed')
+  final storedCategory = (m['category'] ?? '').toString().trim();
+  final category = storedCategory.isNotEmpty
+      ? storedCategory
+      : title.toLowerCase().contains('tajweed')
       ? 'Tajweed'
       : title.toLowerCase().contains('memorization')
-          ? 'Memorization'
-          : title.toLowerCase().contains('translation')
-              ? 'Arabic'
-              : 'Quran Reading';
+      ? 'Memorization'
+      : title.toLowerCase().contains('translation')
+      ? 'Arabic'
+      : 'Quran Reading';
 
   return Course(
     id: m['id']?.toString(),
     title: title,
-    instructor: (m['instructorName'] ?? 'Tilawa Academy').toString(),
+    instructor:
+        (m['teacher_name'] ?? m['instructorName'] ?? 'Teacher to be assigned')
+            .toString(),
     level: level,
     duration: (m['duration'] ?? 'Self-paced').toString(),
     category: category,
     description: (m['description'] ?? '').toString(),
     instructorBio: (m['instructorBio'] ?? '').toString(),
-    students: (m['studentCount'] as num?)?.toInt() ?? 0,
+    students:
+        (m['active_enrollments'] as num?)?.toInt() ??
+        (m['studentCount'] as num?)?.toInt() ??
+        0,
+    seatCapacity: (m['seat_capacity'] as num?)?.toInt(),
+    availableSeats: (m['available_seats'] as num?)?.toInt(),
     icon: iconForCategory(category),
     lessons: const [],
   );
@@ -66,6 +77,8 @@ Future<Course> courseWithLessons(Course c) async {
       description: c.description,
       instructorBio: c.instructorBio,
       students: c.students,
+      seatCapacity: c.seatCapacity,
+      availableSeats: c.availableSeats,
       icon: c.icon,
       lessons: rows
           .map(

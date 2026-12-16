@@ -24,6 +24,8 @@ class Course {
   final String description;
   final String instructorBio;
   final int students;
+  final int? seatCapacity;
+  final int? availableSeats;
   final IconData icon;
   final List<CourseLesson> lessons;
 
@@ -37,6 +39,8 @@ class Course {
     required this.description,
     required this.instructorBio,
     required this.students,
+    this.seatCapacity,
+    this.availableSeats,
     required this.icon,
     required this.lessons,
   });
@@ -52,6 +56,7 @@ class CourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFull = course.availableSeats == 0;
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -62,7 +67,7 @@ class CourseCard extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: isFull ? null : onTap,
         borderRadius: BorderRadius.circular(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +112,7 @@ class CourseCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'INSTRUCTOR',
+                              'TEACHER',
                               style: TextStyle(
                                 color: appMuted,
                                 fontSize: 10,
@@ -143,13 +148,15 @@ class CourseCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              Icons.play_lesson_rounded,
+                              Icons.event_seat_rounded,
                               color: appEmerald,
                               size: 17,
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              '${course.lessonCount} lessons',
+                              course.availableSeats == null
+                                  ? 'Seats not set'
+                                  : '${course.availableSeats} seats left',
                               style: const TextStyle(
                                 color: appInk,
                                 fontSize: 11,
@@ -167,7 +174,7 @@ class CourseCard extends StatelessWidget {
                     child: Divider(height: 1, color: Color(0xFFEAE8DF)),
                   ),
 
-                  // Course level, duration, and action.
+                  // Course level and duration.
                   Row(
                     children: [
                       const Icon(
@@ -207,21 +214,28 @@ class CourseCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: appEmerald,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: isFull ? null : onTap,
+                      icon: Icon(
+                        isFull
+                            ? Icons.event_busy_rounded
+                            : Icons.assignment_turned_in_rounded,
+                      ),
+                      label: Text(isFull ? 'Course Full' : 'Apply Now'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: appEmerald,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: appMuted.withValues(
+                          alpha: 0.2,
+                        ),
+                        disabledForegroundColor: appMuted,
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -19,8 +19,8 @@ class BookmarkRef {
   }
 }
 
-/// Reader preferences, bookmarks and "last read" position.
-/// Stored only on the device (SharedPreferences). Nothing is sent anywhere.
+/// Reader preferences, bookmarks and local "last read" position.
+/// Signed-in activity is synced separately by the reader screen.
 class UserStateService extends ChangeNotifier {
   UserStateService._();
   static final UserStateService instance = UserStateService._();
@@ -113,21 +113,26 @@ class UserStateService extends ChangeNotifier {
     _prefs?.setInt(_kDailyCount, _dailyCount);
   }
 
-  void setLastRead(int surah, int verse) {
-    if (lastSurah == surah && lastVerse == verse) return;
+  int setLastRead(int surah, int verse) {
+    if (lastSurah == surah && lastVerse == verse) return 0;
     final prevSurah = lastSurah, prevVerse = lastVerse;
+    var addedAyahs = 0;
     if (prevSurah == surah && prevVerse != null) {
       // Moving forward in the same surah; cap jumps so skipping ahead
       // does not count as reading.
-      if (verse > prevVerse) _addRead((verse - prevVerse).clamp(0, 10).toInt());
+      if (verse > prevVerse) {
+        addedAyahs = (verse - prevVerse).clamp(0, 10).toInt();
+      }
     } else {
-      _addRead(1);
+      addedAyahs = 1;
     }
+    _addRead(addedAyahs);
     lastSurah = surah;
     lastVerse = verse;
     _prefs?.setInt(_kLastSurah, surah);
     _prefs?.setInt(_kLastVerse, verse);
     notifyListeners();
+    return addedAyahs;
   }
 
   void setWelcomeSeen() {

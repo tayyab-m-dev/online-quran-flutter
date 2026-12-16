@@ -1,11 +1,11 @@
-
 import 'package:flutter/material.dart';
 
 import '../../services/api/api_courses_service.dart';
 import '../../services/backend/course_mapper.dart';
 import '../../widgets/course_card.dart';
 import '../../widgets/section_title.dart';
-import 'course_details_screen.dart';
+import '../student/student_course_application_screen.dart';
+import '../student/student_course_applications_screen.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
@@ -36,8 +36,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
     });
 
     try {
-      final rows =
-          await ApiCoursesService.instance.getPublishedCourses();
+      final rows = await ApiCoursesService.instance.getPublishedCourses();
 
       if (!mounted) return;
 
@@ -51,8 +50,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
       setState(() {
         _loading = false;
-        _loadError =
-            'Unable to load courses. Please check your connection and try again.';
+        _loadError = 'Unable to load courses. Please check your connection and try again.';
       });
     }
   }
@@ -60,17 +58,16 @@ class _CoursesScreenState extends State<CoursesScreen> {
   List<Course> get _all => _remote;
 
   List<String> get _categories => [
-        'All',
-        ...{for (final c in _all) c.category},
-      ];
+    'All',
+    ...{for (final c in _all) c.category},
+  ];
 
   List<Course> get _filteredCourses {
     final query = _searchController.text.trim().toLowerCase();
 
     return _all.where((course) {
       final matchesCategory =
-          _selectedCategory == 'All' ||
-          course.category == _selectedCategory;
+          _selectedCategory == 'All' || course.category == _selectedCategory;
 
       final matchesSearch =
           query.isEmpty ||
@@ -102,6 +99,19 @@ class _CoursesScreenState extends State<CoursesScreen> {
           'Explore Courses',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'My applications',
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const StudentCourseApplicationsScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.history_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -133,9 +143,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(35),
-                      child: CircularProgressIndicator(
-                        color: appEmerald,
-                      ),
+                      child: CircularProgressIndicator(color: appEmerald),
                     ),
                   )
                 else if (_loadError != null)
@@ -148,16 +156,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: CourseCard(
                         course: course,
-                        onTap: () async {
-                          final full = await courseWithLessons(course);
-
-                          if (!context.mounted) return;
-
+                        onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  CourseDetailsScreen(course: full),
+                              builder: (_) => StudentCourseApplicationScreen(
+                                course: course,
+                              ),
                             ),
                           );
                         },
@@ -216,11 +221,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          const Icon(
-            Icons.menu_book_rounded,
-            color: appGold,
-            size: 58,
-          ),
+          const Icon(Icons.menu_book_rounded, color: appGold, size: 58),
         ],
       ),
     );
@@ -232,10 +233,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         hintText: 'Search courses or instructors...',
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: appEmerald,
-        ),
+        prefixIcon: const Icon(Icons.search_rounded, color: appEmerald),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
@@ -249,10 +247,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: appEmerald,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: appEmerald, width: 1.5),
         ),
       ),
     );
@@ -282,9 +277,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 fontWeight: FontWeight.w600,
               ),
               side: BorderSide(
-                color: isSelected
-                    ? appEmerald
-                    : const Color(0xFFEAE8DF),
+                color: isSelected ? appEmerald : const Color(0xFFEAE8DF),
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -307,11 +300,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       ),
       child: const Column(
         children: [
-          Icon(
-            Icons.search_off_rounded,
-            size: 46,
-            color: appMuted,
-          ),
+          Icon(Icons.search_off_rounded, size: 46, color: appMuted),
           SizedBox(height: 12),
           Text(
             'No courses found',
@@ -325,10 +314,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           Text(
             'Try another search or choose a different category.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: appMuted,
-              height: 1.5,
-            ),
+            style: TextStyle(color: appMuted, height: 1.5),
           ),
         ],
       ),
@@ -345,11 +331,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
-            size: 46,
-            color: appMuted,
-          ),
+          const Icon(Icons.cloud_off_rounded, size: 46, color: appMuted),
           const SizedBox(height: 12),
           const Text(
             'Could not load courses',
@@ -363,10 +345,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           Text(
             _loadError!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: appMuted,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: appMuted, height: 1.5),
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(

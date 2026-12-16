@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../models/quran_models.dart';
 import '../auth/guest_login_prompt.dart';
+import '../../services/api/api_student_service.dart';
 import '../../services/quran_repository.dart';
 import '../../services/recitation_service.dart';
 import '../../services/user_state_service.dart';
@@ -30,7 +31,8 @@ class SurahReaderScreen extends StatefulWidget {
   State<SurahReaderScreen> createState() => _SurahReaderScreenState();
 }
 
-class _SurahReaderScreenState extends State<SurahReaderScreen> {
+class _SurahReaderScreenState extends State<SurahReaderScreen>
+    with WidgetsBindingObserver {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _positionsListener =
       ItemPositionsListener.create();
@@ -40,12 +42,29 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   Timer? _saveTimer;
   late int _currentVerse;
   int? _lastAudioVerse;
+  final Stopwatch _readingStopwatch = Stopwatch();
+  final Set<int> _translationAyahs = <int>{};
+  Timer? _activityTimer;
+  Future<void> _activitySaveQueue = Future<void>.value();
+  late String _readingSessionId;
+  late String _sessionLocalDate;
+  late int _sessionStartAyah;
+  int _sessionAyahsRead = 0;
 
   @override
   void initState() {
     super.initState();
     _surah = widget.surah;
     _currentVerse = widget.initialVerse.clamp(1, _surah.verses.length);
+    _readingSessionId = ApiStudentService.createSessionId();
+    _sessionLocalDate = _localDate(DateTime.now());
+    _sessionStartAyah = _currentVerse;
+    _readingStopwatch.start();
+    _activityTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _saveLastRead(),
+    );
+    WidgetsBinding.instance.addObserver(this);
     _positionsListener.itemPositions.addListener(_onPositionsChanged);
     RecitationService.instance.addListener(_onAudioChanged);
   }
@@ -54,8 +73,23 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   void didUpdateWidget(covariant SurahReaderScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.surah.number != widget.surah.number) {
+      _enqueueActivitySnapshot();
       _surah = widget.surah;
       _currentVerse = widget.initialVerse.clamp(1, _surah.verses.length);
+      _resetReadingSession(_currentVerse);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _readingStopwatch.stop();
+      _saveLastRead();
+    } else if (state == AppLifecycleState.resumed &&
+        !_readingStopwatch.isRunning) {
+      _readingStopwatch.start();
     }
   }
 
@@ -82,6 +116,8 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
   void _onPositionsChanged() {
     final positions = _positionsListener.itemPositions.value;
+    _rotateSessionForLocalDay();
+    _recordVisibleTranslationAyahs();
     int? firstVisibleIndex;
     for (final position in positions) {
       if (position.itemTrailingEdge <= 0) continue;
@@ -105,7 +141,85 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   }
 
   void _saveLastRead() {
-    _state.setLastRead(_surah.number, _currentVerse);
+    _rotateSessionForLocalDay();
+    _sessionAyahsRead += _state.setLastRead(_surah.number, _currentVerse);
+    _recordVisibleTranslationAyahs();
+    _enqueueActivitySnapshot();
+  }
+
+  void _rotateSessionForLocalDay() {
+    final today = _localDate(DateTime.now());
+    if (_sessionLocalDate == today) return;
+
+    _enqueueActivitySnapshot();
+    _resetReadingSession(_currentVerse);
+  }
+
+  void _resetReadingSession(int ayah) {
+    final wasRunning = _readingStopwatch.isRunning;
+    _readingStopwatch
+      ..stop()
+      ..reset();
+    if (wasRunning) _readingStopwatch.start();
+
+    _readingSessionId = ApiStudentService.createSessionId();
+    _sessionLocalDate = _localDate(DateTime.now());
+    _sessionStartAyah = ayah;
+    _sessionAyahsRead = 0;
+    _translationAyahs.clear();
+  }
+
+  void _recordVisibleTranslationAyahs() {
+    if (_translationChoice == _TranslationChoice.off) return;
+
+    for (final position in _positionsListener.itemPositions.value) {
+      if (position.index <= 0 ||
+          position.itemTrailingEdge <= 0 ||
+          position.itemLeadingEdge >= 1) {
+        continue;
+      }
+      final verseIndex = position.index - 1;
+      if (verseIndex < _surah.verses.length) {
+        _translationAyahs.add(_surah.verses[verseIndex].number);
+      }
+    }
+  }
+
+  String _localDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  void _enqueueActivitySnapshot() {
+    final durationSeconds = _readingStopwatch.elapsed.inSeconds;
+    final ayahsRead = _sessionAyahsRead;
+    final translationAyahs = _translationAyahs.length;
+    if (durationSeconds == 0 && ayahsRead == 0 && translationAyahs == 0) {
+      return;
+    }
+
+    final sessionId = _readingSessionId;
+    final surahNumber = _surah.number;
+    final startAyah = _sessionStartAyah;
+    final endAyah = _currentVerse;
+    _activitySaveQueue = _activitySaveQueue.then((_) async {
+      try {
+        await ApiStudentService.instance.recordReadingSession(
+          sessionId: sessionId,
+          surahNumber: surahNumber,
+          startAyah: startAyah,
+          endAyah: endAyah,
+          ayahsRead: ayahsRead,
+          translationAyahs: translationAyahs,
+          durationSeconds: durationSeconds,
+        );
+      } catch (error) {
+        debugPrint('Could not sync signed-in reading activity: $error');
+        if (mounted) {
+          _showMessage('Reading activity could not sync. It will retry.');
+        }
+      }
+    });
   }
 
   void _selectVerse(int verse) {
@@ -125,12 +239,13 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _activityTimer?.cancel();
+    _readingStopwatch.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    _saveLastRead();
     RecitationService.instance.removeListener(_onAudioChanged);
     scheduleMicrotask(() => RecitationService.instance.stop());
     _positionsListener.itemPositions.removeListener(_onPositionsChanged);
-    final surahNumber = _surah.number;
-    final verseNumber = _currentVerse;
-    scheduleMicrotask(() => _state.setLastRead(surahNumber, verseNumber));
     super.dispose();
   }
 
@@ -201,6 +316,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       _currentVerse = 1;
       _lastAudioVerse = null;
     });
+    _resetReadingSession(_currentVerse);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.isAttached) {
         _scrollController.jumpTo(index: 0);
@@ -225,6 +341,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   void _setTranslation(_TranslationChoice choice) {
     _state.setShowEnglish(choice == _TranslationChoice.english);
     _state.setShowUrdu(choice == _TranslationChoice.urdu);
+    _rotateSessionForLocalDay();
+    _recordVisibleTranslationAyahs();
+    _scheduleSaveLastRead();
   }
 
   void _showSettings() {
@@ -723,6 +842,32 @@ class _AudioPanel extends StatelessWidget {
                           foregroundColor: AppColors.goldSoft,
                         ),
                         onPressed: recitation.retry,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (recitation.activitySyncError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          recitation.activitySyncError!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.ivoryLight,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.goldSoft,
+                        ),
+                        onPressed: recitation.retryListeningSync,
                         child: const Text('Retry'),
                       ),
                     ],
