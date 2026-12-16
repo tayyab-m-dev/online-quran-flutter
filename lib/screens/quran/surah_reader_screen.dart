@@ -6,6 +6,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/quran_models.dart';
+import '../auth/guest_login_prompt.dart';
 import '../../services/quran_repository.dart';
 import '../../services/recitation_service.dart';
 import '../../services/user_state_service.dart';
@@ -381,10 +382,12 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     );
   }
 
-  void _toggleBookmark() {
-    final added = _state.toggleBookmark(_surah.number, _currentVerse);
+  Future<void> _toggleBookmark({int? verse}) async {
+    if (!await requireSignedIn(context) || !mounted) return;
+    final targetVerse = verse ?? _currentVerse;
+    final added = _state.toggleBookmark(_surah.number, targetVerse);
     _showMessage(
-      added ? 'Bookmarked ${_surah.number}:$_currentVerse' : 'Bookmark removed',
+      added ? 'Bookmarked ${_surah.number}:$targetVerse' : 'Bookmark removed',
     );
   }
 
@@ -506,11 +509,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                   ),
                   onBookmark: () {
                     _selectVerse(verse.number);
-                    final added = _state.toggleBookmark(
-                      _surah.number,
-                      verse.number,
-                    );
-                    _showMessage(added ? 'Bookmark added' : 'Bookmark removed');
+                    _toggleBookmark(verse: verse.number);
                   },
                   onCopy: () => _copyVerse(verse),
                 );

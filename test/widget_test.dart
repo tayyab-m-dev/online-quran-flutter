@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:online_quran_flutter/models/quran_models.dart';
+import 'package:online_quran_flutter/screens/auth/auth_screen.dart';
 import 'package:online_quran_flutter/screens/home/home_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_reader_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_list_screen.dart';
 import 'package:online_quran_flutter/services/quran_repository.dart';
 import 'package:online_quran_flutter/services/recitation_service.dart';
+import 'package:online_quran_flutter/services/user_state_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Builds a tiny 114-surah fixture (1 verse each) so the parser can be tested
 /// without the real data files.
@@ -223,6 +226,129 @@ void main() {
 
     expect(_buttonByTooltip(tester, 'Previous Surah').onPressed, isNotNull);
     expect(_buttonByTooltip(tester, 'Next Surah').onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'guest bookmark tap opens prompt and Continue Reading dismisses',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(home: SurahReaderScreen(surah: _readerFixture(number: 1))),
+      );
+      await tester.pumpAndSettle();
+
+      const prompt =
+          'Create your free Tilawa account to track your Quran journey.';
+      expect(find.text(prompt), findsNothing);
+
+      await tester.tap(find.byTooltip('Bookmark selected Ayah'));
+      await tester.pumpAndSettle();
+      expect(find.text(prompt), findsOneWidget);
+
+      await tester.tap(find.text('Continue Reading'));
+      await tester.pumpAndSettle();
+      expect(find.text(prompt), findsNothing);
+      expect(find.byType(SurahReaderScreen), findsOneWidget);
+      expect(UserStateService.instance.isBookmarked(1, 1), isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('guest prompt opens the existing auth screen in either mode', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(home: SurahReaderScreen(surah: _readerFixture(number: 2))),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Bookmark selected Ayah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AuthScreen>(find.byType(AuthScreen)).startOnRegister,
+      isFalse,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bookmark selected Ayah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AuthScreen>(find.byType(AuthScreen)).startOnRegister,
+      isTrue,
+    );
+  });
+
+  testWidgets('guest Bookmarks shortcut prompts before opening the screen', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+
+    await tester.tap(find.text('Bookmarks'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Create your free Tilawa account to track your Quran journey.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Continue Reading'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmarks'), findsOneWidget);
+    expect(find.text('Search bookmarks...'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('guest prompt scrolls on a small screen with large text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: MaterialApp(
+          home: SurahReaderScreen(surah: _readerFixture(number: 3)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Bookmark selected Ayah'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue Reading'));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Continue Reading'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signed-in users bookmark without seeing the guest prompt', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'api_role': 'student'});
+    await tester.pumpWidget(
+      MaterialApp(home: SurahReaderScreen(surah: _readerFixture(number: 77))),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Bookmark selected Ayah'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Create your free Tilawa account to track your Quran journey.'),
+      findsNothing,
+    );
+    expect(UserStateService.instance.isBookmarked(77, 1), isTrue);
     expect(tester.takeException(), isNull);
   });
 }

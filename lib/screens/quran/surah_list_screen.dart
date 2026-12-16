@@ -5,6 +5,7 @@ import '../../services/quran_repository.dart';
 import '../../services/user_state_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
+import '../auth/guest_login_prompt.dart';
 import '../about/quran_sources_screen.dart';
 import 'bookmarks_screen.dart';
 import 'surah_reader_screen.dart';
@@ -75,9 +76,11 @@ class _SurahListScreenState extends State<SurahListScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => const VerseSearchScreen()));
   }
 
-  void _openBookmarks() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const BookmarksScreen()));
+  Future<void> _openBookmarks() async {
+    if (!await requireSignedIn(context) || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const BookmarksScreen()),
+    );
   }
 
   void _openSources() {

@@ -7,6 +7,7 @@ import '../../services/quran_repository.dart';
 import '../../services/user_state_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
+import '../auth/guest_login_prompt.dart';
 import '../about/quran_sources_screen.dart';
 import '../quran/bookmarks_screen.dart';
 import '../quran/surah_reader_screen.dart';
@@ -24,6 +25,11 @@ class HomeScreen extends StatelessWidget {
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  Future<void> _openBookmarks(BuildContext context) async {
+    if (!await requireSignedIn(context) || !context.mounted) return;
+    _push(context, const BookmarksScreen());
+  }
 
   Future<void> _openSurah(
     BuildContext context,
@@ -114,7 +120,7 @@ class HomeScreen extends StatelessWidget {
                     _QuickTile(
                       icon: Icons.bookmark_rounded,
                       label: 'Bookmarks',
-                      onTap: () => _push(context, const BookmarksScreen()),
+                      onTap: () => _openBookmarks(context),
                     ),
                     _QuickTile(
                       icon: Icons.insights_rounded,
