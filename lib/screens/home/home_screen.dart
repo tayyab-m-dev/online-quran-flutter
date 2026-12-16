@@ -300,16 +300,25 @@ class _ContinueReadingCard extends StatelessWidget {
       future: QuranRepository.instance.load(),
       builder: (context, snap) {
         final surahs = snap.data;
-        final hasSaved =
-            state.hasLastRead &&
-            surahs != null &&
-            state.lastSurah! >= 1 &&
-            state.lastSurah! <= surahs.length;
-
-        final Surah? surah = hasSaved
-            ? surahs![state.lastSurah! - 1]
-            : (surahs != null && surahs.isNotEmpty ? surahs.first : null);
-        final verse = hasSaved ? state.lastVerse! : 1;
+        final lastSurah = state.lastSurah;
+        final lastVerse = state.lastVerse;
+        final Surah? savedSurah;
+        final int verse;
+        if (surahs != null &&
+            lastSurah != null &&
+            lastVerse != null &&
+            lastSurah >= 1 &&
+            lastSurah <= surahs.length) {
+          savedSurah = surahs[lastSurah - 1];
+          verse = lastVerse;
+        } else {
+          savedSurah = null;
+          verse = 1;
+        }
+        final hasSaved = savedSurah != null;
+        final Surah? surah =
+            savedSurah ??
+            (surahs != null && surahs.isNotEmpty ? surahs.first : null);
         final total = surah?.totalVerses ?? 0;
         final progress = total == 0
             ? 0.0

@@ -83,7 +83,7 @@ class _TeacherCourseManagerScreenState
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: requests.length,
-                    separatorBuilder: (_, __) => const Divider(),
+                    separatorBuilder: (_, _) => const Divider(),
                     itemBuilder: (context, index) {
                       final request = requests[index];
                       final status =
@@ -185,7 +185,7 @@ class _TeacherCourseManagerScreenState
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
                     itemCount: courses.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final course = courses[index];
@@ -615,7 +615,7 @@ class _LessonsScreenState extends State<_LessonsScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
                     itemCount: lessons.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final lesson = lessons[index];

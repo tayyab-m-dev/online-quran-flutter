@@ -142,7 +142,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       final result =
           await ApiEnrollmentService.instance.enroll(courseId);
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       _showMessage(
         context,
@@ -152,7 +152,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
       await _loadEnrollmentStatus();
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         _showMessage(
           context,
           e.toString().replaceFirst('Exception: ', ''),
