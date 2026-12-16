@@ -1,13 +1,10 @@
-
-import 'dart:async';
-
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'screens/admin/admin_enrollments_screen.dart';
 import 'screens/auth/account_screen.dart';
+import 'screens/auth/account_review_screen.dart';
 import 'screens/courses/courses_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/quran/surah_list_screen.dart';
@@ -16,7 +13,6 @@ import 'screens/teacher/teacher_hub_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
 import 'services/api/api_auth_service.dart';
 import 'services/auth_service.dart';
-import 'services/backend/backend.dart';
 import 'services/quran_repository.dart';
 import 'services/recitation_service.dart';
 import 'services/user_state_service.dart';
@@ -61,7 +57,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-enum _Stage { splash, welcome, app }
+enum _Stage { splash, welcome, app, review }
 
 class _Root extends StatefulWidget {
   const _Root();
@@ -72,24 +68,39 @@ class _Root extends StatefulWidget {
 
 class _RootState extends State<_Root> {
   _Stage _stage = _Stage.splash;
+  Map<String, dynamic>? _reviewAccount;
 
   Future<void> _afterSplash() async {
-    final apiRole = await ApiAuthService.instance.getCurrentRole();
+    final session = await ApiAuthService.instance.getCurrentSession();
+    final status = (session?['status'] ?? '').toString().toUpperCase();
 
-    final seen = UserStateService.instance.welcomeSeen ||
-        AuthService.instance.currentUser != null ||
-        apiRole != null;
+    final needsReview = status == 'PENDING' || status == 'REJECTED';
+    final seen = UserStateService.instance.welcomeSeen || status == 'ACTIVE';
 
     if (!mounted) return;
 
     setState(() {
-      _stage = seen ? _Stage.app : _Stage.welcome;
+      _reviewAccount = needsReview ? session : null;
+      _stage = needsReview
+          ? _Stage.review
+          : seen
+          ? _Stage.app
+          : _Stage.welcome;
     });
   }
 
   void _enterApp() {
     UserStateService.instance.setWelcomeSeen();
     setState(() => _stage = _Stage.app);
+  }
+
+  Future<void> _logoutReview() async {
+    await AuthService.instance.signOut();
+    if (!mounted) return;
+    setState(() {
+      _reviewAccount = null;
+      _stage = _Stage.welcome;
+    });
   }
 
   @override
@@ -101,6 +112,12 @@ class _RootState extends State<_Root> {
         return WelcomeScreen(onEnterApp: _enterApp);
       case _Stage.app:
         return const MainShell();
+      case _Stage.review:
+        return AccountReviewScreen(
+          initialAccount: _reviewAccount!,
+          onApproved: () => setState(() => _stage = _Stage.app),
+          onLogout: _logoutReview,
+        );
     }
   }
 }
@@ -119,8 +136,6 @@ class _MainShellState extends State<MainShell> {
   bool _roleLoaded = false;
   int _index = 0;
 
-  StreamSubscription<User?>? _authSub;
-
   late final Widget _home = HomeScreen(
     onOpenQuranTab: () => setState(() => _index = 1),
     onOpenCoursesTab: () => setState(() => _index = 2),
@@ -133,26 +148,17 @@ class _MainShellState extends State<MainShell> {
 
   late final Widget _account = AccountScreen(
     onRoleChanged: () {
-      _refreshRole(AuthService.instance.currentUser);
+      _refreshRole();
     },
   );
 
   @override
   void initState() {
     super.initState();
-
-    _authSub = AuthService.instance.userChanges.listen(_refreshRole);
-
-    _refreshRole(AuthService.instance.currentUser);
+    _refreshRole();
   }
 
-  @override
-  void dispose() {
-    _authSub?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _refreshRole(User? user) async {
+  Future<void> _refreshRole() async {
     var newRole = _UserRole.student;
 
     try {
@@ -166,21 +172,9 @@ class _MainShellState extends State<MainShell> {
         } else {
           newRole = _UserRole.student;
         }
-      } else if (user != null) {
-        try {
-          final firebaseRole = await Backend.instance.users.myRole();
-
-          if (firebaseRole == 'admin') {
-            newRole = _UserRole.admin;
-          } else if (firebaseRole == 'teacher') {
-            newRole = _UserRole.teacher;
-          }
-        } catch (e) {
-          debugPrint('Could not load Firebase role: $e');
-        }
       }
     } catch (e) {
-      debugPrint('Could not refresh user role: $e');
+      debugPrint('Could not refresh backend role: $e');
     }
 
     if (!mounted) return;
@@ -198,24 +192,13 @@ class _MainShellState extends State<MainShell> {
   List<Widget> get _pages {
     switch (_role) {
       case _UserRole.student:
-        return [
-          _home,
-          _quran,
-          _courses,
-          _account,
-        ];
+        return [_home, _quran, _courses, _account];
 
       case _UserRole.teacher:
-        return [
-          _teacher,
-          _account,
-        ];
+        return [_teacher, _account];
 
       case _UserRole.admin:
-        return [
-          _admin,
-          _account,
-        ];
+        return [_admin, _account];
     }
   }
 
@@ -278,11 +261,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     if (!_roleLoaded) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final pages = _pages;
@@ -299,7 +278,7 @@ class _MainShellState extends State<MainShell> {
           setState(() => _index = i);
 
           if (i == destinations.length - 1) {
-            _refreshRole(AuthService.instance.currentUser);
+            _refreshRole();
           }
         },
         destinations: destinations,

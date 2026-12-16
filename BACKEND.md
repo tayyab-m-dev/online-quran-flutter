@@ -1,6 +1,35 @@
-# Backend (Firebase / Firestore)
+# Backend integration
 
-No separate server: the backend is Cloud Firestore + Firebase Auth (project `online-quran-system`).
+The app currently has legacy Firebase/Firestore features and a local Express +
+MySQL API. Sprint 2 account registration, login, account approval status and
+support requests use `online_quran_backend_recovery` with the existing
+`quran_db` database. Do not apply the legacy integer-ID
+`online_quran_backend_recovery/database/schema.sql` to `quran_db`.
+
+Guest Quran reading remains available from bundled Quran assets and does not
+require Firebase or a MySQL account. New Student Portal features should use the
+Express/MySQL API; Firebase-backed features will be migrated in their
+corresponding Sprint 2 parts.
+
+For a physical Android phone, start the API on port 5000 and run
+`adb reverse tcp:5000 tcp:5000`. Plain HTTP is enabled only in debug builds.
+
+## Student account API
+
+- `POST /api/auth/register`: full name, email, phone, password and student or
+  teacher role; new accounts are pending.
+- `POST /api/auth/login`: returns active, pending or rejected account status.
+- `GET /api/auth/me`: refreshes account status.
+- `POST /api/auth/support`: submits a support report.
+
+Protected API requests re-check the account role and approval status in MySQL.
+Approvals are performed with the backend's local dry-run-first tool, not an
+admin screen.
+
+## Legacy Firebase integration
+
+The existing Cloud Firestore APIs below still serve legacy screens and will
+remain until their Sprint 2 replacements are implemented.
 
 ## One-time setup
 1. `flutter pub add cloud_firestore`

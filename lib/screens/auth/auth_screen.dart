@@ -1,10 +1,11 @@
-
 import 'package:flutter/material.dart';
 
 import '../../services/api/api_auth_service.dart';
+import '../../services/auth_service.dart';
 import '../../services/user_state_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
+import 'account_review_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   final bool startOnRegister;
@@ -27,13 +28,16 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   final _name = TextEditingController();
   final _regEmail = TextEditingController();
+  final _regPhone = TextEditingController();
   final _regPassword = TextEditingController();
   final _regConfirm = TextEditingController();
 
   bool _remember = UserStateService.instance.rememberedEmail.isNotEmpty;
   bool _hide = true;
   bool _busy = false;
+  String _selectedRole = 'student';
   String? _error;
+  Map<String, dynamic>? _reviewAccount;
 
   // Email validation
   String? validateEmail(String? value) {
@@ -64,6 +68,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _password,
       _name,
       _regEmail,
+      _regPhone,
       _regPassword,
       _regConfirm,
     ]) {
@@ -84,6 +89,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final r = await ApiAuthService.instance.login(
         email: _email.text.trim(),
         password: _password.text,
+        rememberMe: _remember,
       );
 
       if (!mounted) return;
@@ -92,8 +98,18 @@ class _AuthScreenState extends State<AuthScreen> {
         UserStateService.instance.setRememberedEmail(
           _remember ? _email.text.trim() : '',
         );
+      }
 
+      if (r.ok && r.status == 'ACTIVE') {
         Navigator.of(context).pop(true);
+        return;
+      }
+
+      if (r.ok && r.user != null) {
+        setState(() {
+          _busy = false;
+          _reviewAccount = r.user;
+        });
         return;
       }
 
@@ -123,20 +139,17 @@ class _AuthScreenState extends State<AuthScreen> {
       final r = await ApiAuthService.instance.register(
         name: _name.text.trim(),
         email: _regEmail.text.trim(),
+        phone: _regPhone.text.trim(),
         password: _regPassword.text,
+        role: _selectedRole,
       );
 
       if (!mounted) return;
 
-      if (r.ok) {
+      if (r.ok && r.user != null) {
         setState(() {
           _busy = false;
-          _register = false;
-          _email.text = _regEmail.text.trim();
-          _password.clear();
-          _regPassword.clear();
-          _regConfirm.clear();
-          _error = r.message;
+          _reviewAccount = r.user;
         });
         return;
       }
@@ -157,9 +170,49 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _forgot() async {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'MySQL password reset has not been configured yet.',
+      const SnackBar(content: Text('Password reset is coming soon.')),
+    );
+  }
+
+  Future<void> _logoutFromReview() async {
+    await AuthService.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pop(false);
+  }
+
+  Widget _roleCard(String role, String label, IconData icon) {
+    final selected = _selectedRole == role;
+    return Expanded(
+      child: Card(
+        color: selected ? AppColors.paleYellow : AppColors.ivoryLight,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _busy ? null : () => setState(() => _selectedRole = role),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(
+              children: [
+                Icon(
+                  icon,
+                  color: selected ? AppColors.emerald : AppColors.muted,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                if (selected)
+                  const Icon(
+                    Icons.check_circle,
+                    size: 16,
+                    color: AppColors.emerald,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -173,194 +226,213 @@ class _AuthScreenState extends State<AuthScreen> {
       );
 
   Widget _tab(String text, bool selected, VoidCallback onTap) => Expanded(
-        child: GestureDetector(
-          onTap: _busy ? null : onTap,
-          child: Container(
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.emerald : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              text,
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    child: GestureDetector(
+      onTap: _busy ? null : onTap,
+      child: Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.emerald : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: selected ? Colors.white : AppColors.ink,
+            fontWeight: FontWeight.w700,
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _visibilityButton() => IconButton(
-        tooltip: _hide ? 'Show password' : 'Hide password',
-        icon: Icon(
-          _hide ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        ),
-        onPressed: () => setState(() => _hide = !_hide),
-      );
+    tooltip: _hide ? 'Show password' : 'Hide password',
+    icon: Icon(
+      _hide ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+    ),
+    onPressed: () => setState(() => _hide = !_hide),
+  );
 
   Widget _loginForm() => Form(
-        key: _loginKey,
-        child: Column(
+    key: _loginKey,
+    child: Column(
+      children: [
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          decoration: _dec('Email Address', Icons.mail_outline),
+          validator: validateEmail,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _password,
+          obscureText: _hide,
+          autofillHints: const [AutofillHints.password],
+          decoration: _dec(
+            'Password',
+            Icons.lock_outline,
+            suffix: _visibilityButton(),
+          ),
+          validator: (v) =>
+              (v == null || v.isEmpty) ? 'Please enter your password' : null,
+          onFieldSubmitted: (_) => _login(),
+        ),
+        Row(
           children: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: _dec('Email Address', Icons.mail_outline),
-              validator: validateEmail,
+            Checkbox(
+              value: _remember,
+              activeColor: AppColors.emerald,
+              onChanged: (v) => setState(() => _remember = v ?? false),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _password,
-              obscureText: _hide,
-              autofillHints: const [AutofillHints.password],
-              decoration: _dec(
-                'Password',
-                Icons.lock_outline,
-                suffix: _visibilityButton(),
-              ),
-              validator: (v) =>
-                  (v == null || v.isEmpty) ? 'Please enter your password' : null,
-              onFieldSubmitted: (_) => _login(),
-            ),
-            Row(
-              children: [
-                Checkbox(
-                  value: _remember,
-                  activeColor: AppColors.emerald,
-                  onChanged: (v) => setState(() => _remember = v ?? false),
-                ),
-                const Text('Remember me'),
-                const Spacer(),
-                TextButton(
-                  onPressed: _forgot,
-                  child: const Text('Forgot Password?'),
-                ),
-              ],
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _busy ? null : _login,
-                child: _busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Login',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
+            const Text('Remember me'),
+            const Spacer(),
+            TextButton(
+              onPressed: _forgot,
+              child: const Text('Forgot Password?'),
             ),
           ],
         ),
-      );
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _busy ? null : _login,
+            child: _busy
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text(
+                    'Login',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _registerForm() => Form(
-        key: _registerKey,
-        child: Column(
+    key: _registerKey,
+    child: Column(
+      children: [
+        TextFormField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          autofillHints: const [AutofillHints.name],
+          decoration: _dec('Full Name', Icons.person_outline),
+          validator: (v) => (v == null || v.trim().length < 2)
+              ? 'Please enter your name'
+              : null,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _regEmail,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          decoration: _dec('Email Address', Icons.mail_outline),
+          validator: validateEmail,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _regPhone,
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          decoration: _dec('Phone Number', Icons.phone_outlined),
+          validator: (value) {
+            final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+            return digits.length < 7 || digits.length > 15
+                ? 'Please enter a valid phone number'
+                : null;
+          },
+        ),
+        const SizedBox(height: 12),
+        Row(
           children: [
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              decoration: _dec('Full Name', Icons.person_outline),
-              validator: (v) => (v == null || v.trim().length < 2)
-                  ? 'Please enter your name'
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _regEmail,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: _dec('Email Address', Icons.mail_outline),
-              validator: validateEmail,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _regPassword,
-              obscureText: _hide,
-              autofillHints: const [AutofillHints.newPassword],
-              decoration: _dec(
-                'Password (8+ characters)',
-                Icons.lock_outline,
-                suffix: _visibilityButton(),
-              ),
-              validator: validatePassword,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _regConfirm,
-              obscureText: _hide,
-              decoration: _dec('Confirm password', Icons.lock_outline),
-              validator: (v) => v != _regPassword.text
-                  ? 'Passwords do not match'
-                  : null,
-              onFieldSubmitted: (_) => _signUp(),
-            ),
-            const SizedBox(height: 12),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _busy ? null : _signUp,
-                child: _busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Create account',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-            ),
+            _roleCard('student', 'Student', Icons.menu_book_outlined),
+            const SizedBox(width: 12),
+            _roleCard('teacher', 'Teacher', Icons.school_outlined),
           ],
         ),
-      );
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _regPassword,
+          obscureText: _hide,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: _dec(
+            'Password (8+ characters)',
+            Icons.lock_outline,
+            suffix: _visibilityButton(),
+          ),
+          validator: validatePassword,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _regConfirm,
+          obscureText: _hide,
+          decoration: _dec('Confirm password', Icons.lock_outline),
+          validator: (v) =>
+              v != _regPassword.text ? 'Passwords do not match' : null,
+          onFieldSubmitted: (_) => _signUp(),
+        ),
+        const SizedBox(height: 12),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _busy ? null : _signUp,
+            child: _busy
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text(
+                    'Create account',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final reviewAccount = _reviewAccount;
+    if (reviewAccount != null) {
+      return AccountReviewScreen(
+        initialAccount: reviewAccount,
+        onApproved: () => Navigator.of(context).pop(true),
+        onLogout: _logoutFromReview,
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.emeraldDark,
       resizeToAvoidBottomInset: true,
@@ -437,8 +509,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               const SizedBox(height: 18),
                               _register ? _registerForm() : _loginForm(),
                               const SizedBox(height: 14),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     _register
@@ -449,11 +522,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                     onPressed: _busy
                                         ? null
                                         : () => setState(() {
-                                              _register = !_register;
-                                              _error = null;
-                                            }),
+                                            _register = !_register;
+                                            _error = null;
+                                          }),
                                     child: Text(
-                                      _register ? 'Login' : 'Sign Up',
+                                      _register ? 'Login' : 'Create Account',
                                     ),
                                   ),
                                 ],

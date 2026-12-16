@@ -1,6 +1,6 @@
 # Tilawa Quran App
 
-Flutter + Firebase. See PROJECT_HANDOFF.md (design, screens, known gaps), BACKEND.md (Firestore setup) and CHANGES.md.
+Flutter with legacy Firebase features and the Sprint 2 Express/MySQL student account API. Guest Quran reading uses bundled assets. See PROJECT_HANDOFF.md (design, screens, known gaps), BACKEND.md (backend integration) and CHANGES.md.
 
 ## Getting Started
 

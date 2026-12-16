@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../services/api/api_auth_service.dart';
-import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
 import 'auth_screen.dart';
@@ -9,8 +8,7 @@ import 'auth_screen.dart';
 enum _GuestPromptAction { signIn, register, continueReading }
 
 Future<bool> requireSignedIn(BuildContext context) async {
-  if (AuthService.instance.currentUser != null ||
-      await ApiAuthService.instance.getCurrentRole() != null) {
+  if (await ApiAuthService.instance.getCurrentRole() != null) {
     return true;
   }
   if (!context.mounted) return false;
@@ -33,9 +31,8 @@ Future<bool> requireSignedIn(BuildContext context) async {
 
   final signedIn = await Navigator.of(context).push<bool>(
     MaterialPageRoute<bool>(
-      builder: (_) => AuthScreen(
-        startOnRegister: action == _GuestPromptAction.register,
-      ),
+      builder: (_) =>
+          AuthScreen(startOnRegister: action == _GuestPromptAction.register),
     ),
   );
   return signedIn == true;

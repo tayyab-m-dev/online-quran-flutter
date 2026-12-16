@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:online_quran_flutter/models/quran_models.dart';
+import 'package:online_quran_flutter/screens/auth/account_review_screen.dart';
 import 'package:online_quran_flutter/screens/auth/auth_screen.dart';
 import 'package:online_quran_flutter/screens/home/home_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_reader_screen.dart';
@@ -336,7 +337,9 @@ void main() {
   testWidgets('signed-in users bookmark without seeing the guest prompt', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'api_role': 'student'});
+    SharedPreferences.setMockInitialValues({
+      'api_user': jsonEncode({'role': 'student', 'status': 'ACTIVE'}),
+    });
     await tester.pumpWidget(
       MaterialApp(home: SurahReaderScreen(surah: _readerFixture(number: 77))),
     );
@@ -351,6 +354,43 @@ void main() {
     expect(UserStateService.instance.isBookmarked(77, 1), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('registration only offers student and teacher roles', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const MaterialApp(home: AuthScreen(startOnRegister: true)),
+    );
+
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('Teacher'), findsOneWidget);
+    expect(find.text('Admin'), findsNothing);
+    expect(find.text('Phone Number'), findsOneWidget);
+  });
+
+  testWidgets(
+    'rejected account screen displays its reason and submission date',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AccountReviewScreen(
+            initialAccount: {
+              'status': 'REJECTED',
+              'submitted_at': '2026-12-10T00:00:00.000Z',
+              'rejection_reason': 'Please confirm your phone number.',
+            },
+            onApproved: () {},
+            onLogout: () async {},
+          ),
+        ),
+      );
+
+      expect(find.text('REJECTED'), findsOneWidget);
+      expect(find.text('Please confirm your phone number.'), findsOneWidget);
+      expect(find.text('10/12/2026'), findsOneWidget);
+    },
+  );
 }
 
 IconButton _buttonByTooltip(WidgetTester tester, String tooltip) =>
