@@ -38,6 +38,9 @@ class RecitationService extends ChangeNotifier {
   bool playing = false;
   bool loading = false;
   String? error;
+  Duration position = Duration.zero;
+  Duration? duration;
+  double speed = 1;
 
   Future<void> init() async {
     try {
@@ -62,8 +65,23 @@ class RecitationService extends ChangeNotifier {
     if (existing != null) return existing;
     final p = AudioPlayer();
     _player = p;
-    p.playerStateStream.listen(_onState);
+    p.playerStateStream.listen(_onState, onError: _onPlaybackError);
+    p.positionStream.listen((value) {
+      position = value;
+      notifyListeners();
+    }, onError: _onPlaybackError);
+    p.durationStream.listen((value) {
+      duration = value;
+      notifyListeners();
+    }, onError: _onPlaybackError);
     return p;
+  }
+
+  void _onPlaybackError(Object _) {
+    error = 'Audio unavailable. Check your internet connection and retry.';
+    loading = false;
+    playing = false;
+    notifyListeners();
   }
 
   void _onState(PlayerState st) {
@@ -104,6 +122,8 @@ class RecitationService extends ChangeNotifier {
     error = null;
     loading = true;
     playing = false;
+    position = Duration.zero;
+    duration = null;
     notifyListeners();
     try {
       final p = _ensure();
@@ -114,10 +134,16 @@ class RecitationService extends ChangeNotifier {
       if (token != _token) return;
       await p.setUrl(_url(s, v));
       if (token != _token) return;
-      unawaited(p.play()); // completes only when the verse ends
+      await p.setSpeed(speed);
+      if (token != _token) return;
+      unawaited(
+        p.play().catchError((Object error) {
+          if (token == _token) _onPlaybackError(error);
+        }),
+      );
     } catch (_) {
       if (token != _token) return;
-      error = 'Could not play the recitation. Please check your internet connection.';
+      error = 'Audio unavailable. Check your internet connection and retry.';
       loading = false;
       playing = false;
       notifyListeners();
@@ -128,12 +154,24 @@ class RecitationService extends ChangeNotifier {
   /// verses until the end of the surah.
   Future<void> toggleVerse(int s, int v, int totalVerses) async {
     if (isCurrent(s, v)) {
+      if (error != null) {
+        await retry();
+        return;
+      }
       final p = _player;
       if (p == null) return;
-      if (playing) {
-        await p.pause();
-      } else if (!loading) {
-        unawaited(p.play());
+      try {
+        if (playing) {
+          await p.pause();
+        } else if (!loading) {
+          unawaited(
+            p.play().catchError((Object error) {
+              _onPlaybackError(error);
+            }),
+          );
+        }
+      } catch (error) {
+        _onPlaybackError(error);
       }
       return;
     }
@@ -146,6 +184,25 @@ class RecitationService extends ChangeNotifier {
     await _play(s, 1);
   }
 
+  Future<void> retry() async {
+    final s = surah, v = verse;
+    if (s == null || v == null) return;
+    await _play(s, v);
+  }
+
+  Future<void> setSpeed(double value) async {
+    speed = value;
+    notifyListeners();
+    final p = _player;
+    if (p == null) return;
+    try {
+      await p.setSpeed(value);
+    } catch (_) {
+      error = 'Could not change playback speed. Please retry.';
+      notifyListeners();
+    }
+  }
+
   Future<void> stop() async {
     _token++;
     try {
@@ -155,6 +212,9 @@ class RecitationService extends ChangeNotifier {
     verse = null;
     playing = false;
     loading = false;
+    position = Duration.zero;
+    duration = null;
+    error = null;
     notifyListeners();
   }
 

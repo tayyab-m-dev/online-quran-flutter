@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color emerald = Color(0xFF0B563F);
-  static const Color emeraldDark = Color(0xFF064B37);
-  static const Color emeraldDeep = Color(0xFF04382A);
-  static const Color ivory = Color(0xFFF6F3E9);
-  static const Color ivoryLight = Color(0xFFFFF7E9);
-  static const Color gold = Color(0xFFD8B85E);
-  static const Color goldSoft = Color(0xFFD7C58B);
-  static const Color ink = Color(0xFF24352D);
-  static const Color muted = Color(0xFF778078);
+  static const Color emerald = Color(0xFF073D2E);
+  static const Color emeraldDark = Color(0xFF0B4A36);
+  static const Color emeraldDeep = Color(0xFF052F24);
+  static const Color ivory = Color(0xFFF7F2E7);
+  static const Color ivoryLight = Color(0xFFFFF9ED);
+  static const Color paleYellow = Color(0xFFFFF3CE);
+  static const Color gold = Color(0xFFD9B45C);
+  static const Color goldSoft = Color(0xFFF2DFA8);
+  static const Color ink = Color(0xFF172D25);
+  static const Color muted = Color(0xFF56655D);
   static const Color border = Color(0xFFE6DFC8);
 }
 
@@ -28,9 +29,22 @@ class AppTheme {
       surface: AppColors.ivoryLight,
       brightness: Brightness.light,
     );
+    final textTheme = ThemeData.light().textTheme
+        .apply(fontFamily: 'Inter')
+        .copyWith(
+          displayLarge: const TextStyle(fontFamily: 'CormorantGaramond'),
+          displayMedium: const TextStyle(fontFamily: 'CormorantGaramond'),
+          displaySmall: const TextStyle(fontFamily: 'CormorantGaramond'),
+          headlineLarge: const TextStyle(fontFamily: 'CormorantGaramond'),
+          headlineMedium: const TextStyle(fontFamily: 'CormorantGaramond'),
+          headlineSmall: const TextStyle(fontFamily: 'CormorantGaramond'),
+          titleLarge: const TextStyle(fontFamily: 'CormorantGaramond'),
+        );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: 'Inter',
+      textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.ivory,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.emerald,
@@ -39,8 +53,9 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
+          fontFamily: 'CormorantGaramond',
           color: Colors.white,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
         ),
       ),

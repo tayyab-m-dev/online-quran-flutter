@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../models/quran_models.dart';
 import '../../services/quran_repository.dart';
@@ -11,8 +12,9 @@ import '../../services/user_state_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/ornaments.dart';
 
-/// Reads one surah: Arabic text with optional English and Urdu translations.
-/// Saves the reading position and supports bookmarks, entirely on-device.
+enum _TranslationChoice { english, urdu, off }
+
+/// Reads one surah, saves the current reading position, and supports audio.
 class SurahReaderScreen extends StatefulWidget {
   final Surah surah;
   final int initialVerse;
@@ -33,38 +35,45 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       ItemPositionsListener.create();
   final UserStateService _state = UserStateService.instance;
 
+  late Surah _surah;
   Timer? _saveTimer;
-  int _currentVerse = 1;
+  late int _currentVerse;
+  int? _lastAudioVerse;
 
   @override
   void initState() {
     super.initState();
-    _currentVerse = widget.initialVerse;
+    _surah = widget.surah;
+    _currentVerse = widget.initialVerse.clamp(1, _surah.verses.length);
     _positionsListener.itemPositions.addListener(_onPositionsChanged);
     RecitationService.instance.addListener(_onAudioChanged);
   }
 
-  int? _lastAudioVerse;
+  @override
+  void didUpdateWidget(covariant SurahReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.surah.number != widget.surah.number) {
+      _surah = widget.surah;
+      _currentVerse = widget.initialVerse.clamp(1, _surah.verses.length);
+    }
+  }
 
-  /// Keeps the verse that is being recited in view.
+  /// Keeps the verse being recited selected and in view.
   void _onAudioChanged() {
-    final r = RecitationService.instance;
-    if (!mounted) return;
-    if (r.error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(r.error!)));
-      r.error = null;
+    final recitation = RecitationService.instance;
+    if (!mounted || recitation.surah != _surah.number) return;
+    final verse = recitation.verse;
+    if (verse == null) return;
+
+    if (_currentVerse != verse) {
+      setState(() => _currentVerse = verse);
+      _scheduleSaveLastRead();
     }
-    if (r.surah != widget.surah.number || r.verse == null) {
-      _lastAudioVerse = null;
-      return;
-    }
-    if (r.verse != _lastAudioVerse && _scrollController.isAttached) {
-      _lastAudioVerse = r.verse;
+    if (verse != _lastAudioVerse && _scrollController.isAttached) {
+      _lastAudioVerse = verse;
       _scrollController.scrollTo(
-        index: r.verse!, // item 0 is the header, so verse n is item n
-        duration: const Duration(milliseconds: 400),
+        index: verse,
+        duration: const Duration(milliseconds: 350),
         alignment: 0.05,
       );
     }
@@ -72,25 +81,44 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
   void _onPositionsChanged() {
     final positions = _positionsListener.itemPositions.value;
-    int? minIndex;
-    for (final p in positions) {
-      if (p.itemTrailingEdge <= 0) continue;
-      if (minIndex == null || p.index < minIndex) minIndex = p.index;
+    int? firstVisibleIndex;
+    for (final position in positions) {
+      if (position.itemTrailingEdge <= 0) continue;
+      if (firstVisibleIndex == null || position.index < firstVisibleIndex) {
+        firstVisibleIndex = position.index;
+      }
     }
-    if (minIndex == null) return;
+    if (firstVisibleIndex == null) return;
 
-    final verses = widget.surah.verses;
-    // Item 0 is the header; item i (i >= 1) is verses[i - 1].
-    final safeIndex = minIndex < 1 ? 1 : minIndex;
-    final verseIndex = safeIndex > verses.length ? verses.length : safeIndex;
-    _currentVerse = verses[verseIndex - 1].number;
+    final verseIndex = firstVisibleIndex.clamp(1, _surah.verses.length);
+    final verse = _surah.verses[verseIndex - 1].number;
+    if (_currentVerse != verse && mounted) {
+      setState(() => _currentVerse = verse);
+    }
+    _scheduleSaveLastRead();
+  }
 
+  void _scheduleSaveLastRead() {
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(seconds: 2), _saveLastRead);
   }
 
   void _saveLastRead() {
-    _state.setLastRead(widget.surah.number, _currentVerse);
+    _state.setLastRead(_surah.number, _currentVerse);
+  }
+
+  void _selectVerse(int verse) {
+    if (_currentVerse != verse) {
+      setState(() => _currentVerse = verse);
+    }
+    _scheduleSaveLastRead();
+    if (_scrollController.isAttached) {
+      _scrollController.scrollTo(
+        index: verse,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.12,
+      );
+    }
   }
 
   @override
@@ -99,117 +127,217 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     RecitationService.instance.removeListener(_onAudioChanged);
     scheduleMicrotask(() => RecitationService.instance.stop());
     _positionsListener.itemPositions.removeListener(_onPositionsChanged);
-    final surah = widget.surah.number;
-    final verse = _currentVerse;
-    // Deferred so listeners are not notified while the widget tree is being
-    // torn down.
-    scheduleMicrotask(() => _state.setLastRead(surah, verse));
+    final surahNumber = _surah.number;
+    final verseNumber = _currentVerse;
+    scheduleMicrotask(() => _state.setLastRead(surahNumber, verseNumber));
     super.dispose();
   }
 
   Future<void> _pickSurah() async {
-    final navigator = Navigator.of(context);
     final List<Surah> surahs;
     try {
       surahs = await QuranRepository.instance.load();
-    } catch (_) {
+    } catch (error) {
+      _showMessage('Could not load the Quran data: $error');
       return;
     }
     if (!mounted) return;
     final picked = await showModalBottomSheet<Surah>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.ivory,
-      builder: (ctx) => DraggableScrollableSheet(
+      backgroundColor: AppColors.ivoryLight,
+      builder: (context) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.75,
         maxChildSize: 0.95,
-        builder: (ctx, controller) => ListView.builder(
+        builder: (context, controller) => ListView.builder(
           controller: controller,
           itemCount: surahs.length,
-          itemBuilder: (ctx, i) {
-            final s = surahs[i];
+          itemBuilder: (context, index) {
+            final surah = surahs[index];
             return ListTile(
-              selected: s.number == widget.surah.number,
-              leading: StarBadge(label: '${s.number}', size: 38),
+              selected: surah.number == _surah.number,
+              leading: StarBadge(label: '${surah.number}', size: 38),
               title: Text(
-                s.transliteration,
+                surah.transliteration,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(s.englishMeaning),
+              subtitle: Text(surah.englishMeaning),
               trailing: Text(
-                s.arabicName,
+                surah.arabicName,
+                textDirection: TextDirection.rtl,
                 style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 22),
               ),
-              onTap: () => Navigator.pop(ctx, s),
+              onTap: () => Navigator.pop(context, surah),
             );
           },
         ),
       ),
     );
-    if (picked != null && picked.number != widget.surah.number) {
-      navigator.pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => SurahReaderScreen(surah: picked),
-        ),
-      );
+    if (picked != null && picked.number != _surah.number) {
+      await _changeSurah(picked);
     }
+  }
+
+  Future<void> _changeSurahBy(int offset) async {
+    final targetNumber = _surah.number + offset;
+    if (targetNumber < 1 || targetNumber > 114) return;
+    try {
+      final surahs = await QuranRepository.instance.load();
+      await _changeSurah(surahs[targetNumber - 1]);
+    } catch (error) {
+      _showMessage('Could not load the selected Surah: $error');
+    }
+  }
+
+  Future<void> _changeSurah(Surah surah) async {
+    _saveTimer?.cancel();
+    _saveLastRead();
+    await RecitationService.instance.stop();
+    if (!mounted) return;
+    setState(() {
+      _surah = surah;
+      _currentVerse = 1;
+      _lastAudioVerse = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.isAttached) {
+        _scrollController.jumpTo(index: 0);
+      }
+    });
+    await RecitationService.instance.playSurah(
+      surah.number,
+      surah.verses.length,
+    );
+  }
+
+  _TranslationChoice get _translationChoice {
+    if (_state.showUrdu && !_state.showEnglish) {
+      return _TranslationChoice.urdu;
+    }
+    if (!_state.showEnglish && !_state.showUrdu) {
+      return _TranslationChoice.off;
+    }
+    return _TranslationChoice.english;
+  }
+
+  void _setTranslation(_TranslationChoice choice) {
+    _state.setShowEnglish(choice == _TranslationChoice.english);
+    _state.setShowUrdu(choice == _TranslationChoice.urdu);
   }
 
   void _showSettings() {
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => SafeArea(
+      isScrollControlled: true,
+      backgroundColor: AppColors.ivoryLight,
+      builder: (context) => SafeArea(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_state, RecitationService.instance]),
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Reading settings',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Arabic text size: ${_state.arabicFontSize.round()}'),
+                    Slider(
+                      min: 22,
+                      max: 44,
+                      divisions: 11,
+                      label: _state.arabicFontSize.round().toString(),
+                      value: _state.arabicFontSize.clamp(22, 44).toDouble(),
+                      onChanged: _state.setArabicFontSize,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Translation',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    _translationOptions(),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Reciter',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    _reciterDropdown(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _translationOptions() => RadioGroup<_TranslationChoice>(
+    groupValue: _translationChoice,
+    onChanged: (value) {
+      if (value != null) _setTranslation(value);
+    },
+    child: Column(
+      children: [
+        for (final choice in _TranslationChoice.values)
+          RadioListTile<_TranslationChoice>(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(_translationLabel(choice)),
+            value: choice,
+          ),
+      ],
+    ),
+  );
+
+  String _translationLabel(_TranslationChoice choice) => switch (choice) {
+    _TranslationChoice.english => 'English',
+    _TranslationChoice.urdu => 'Urdu',
+    _TranslationChoice.off => 'Off',
+  };
+
+  Widget _reciterDropdown() => DropdownButton<String>(
+    isExpanded: true,
+    value: RecitationService.instance.reciter.id,
+    items: [
+      for (final reciter in RecitationService.reciters)
+        DropdownMenuItem(value: reciter.id, child: Text(reciter.name)),
+    ],
+    onChanged: (id) {
+      if (id == null) return;
+      RecitationService.instance.setReciter(
+        RecitationService.reciters.firstWhere((reciter) => reciter.id == id),
+      );
+    },
+  );
+
+  void _showFontSize() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.ivoryLight,
+      builder: (context) => SafeArea(
         child: ListenableBuilder(
           listenable: _state,
-          builder: (ctx, _) => Padding(
-            padding: const EdgeInsets.all(16),
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Reading settings',
-                  style: Theme.of(ctx).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  'Arabic text size: ${_state.arabicFontSize.round()}',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('English translation'),
-                  subtitle: const Text('Saheeh International'),
-                  value: _state.showEnglish,
-                  onChanged: _state.setShowEnglish,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Urdu translation'),
-                  subtitle: const Text("Abul A'la Maududi"),
-                  value: _state.showUrdu,
-                  onChanged: _state.setShowUrdu,
-                ),
-                const SizedBox(height: 8),
-                const Text('Reciter'),
-                ListenableBuilder(
-                  listenable: RecitationService.instance,
-                  builder: (ctx, _) => DropdownButton<String>(
-                    isExpanded: true,
-                    value: RecitationService.instance.reciter.id,
-                    items: [
-                      for (final r in RecitationService.reciters)
-                        DropdownMenuItem(value: r.id, child: Text(r.name)),
-                    ],
-                    onChanged: (id) {
-                      if (id == null) return;
-                      RecitationService.instance.setReciter(
-                        RecitationService.reciters.firstWhere(
-                          (r) => r.id == id,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text('Arabic text size'),
                 Slider(
                   min: 22,
                   max: 44,
@@ -226,35 +354,92 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     );
   }
 
+  void _showTranslationPicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.ivoryLight,
+      builder: (context) => SafeArea(
+        child: ListenableBuilder(
+          listenable: _state,
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Translation',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                _translationOptions(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _toggleBookmark() {
+    final added = _state.toggleBookmark(_surah.number, _currentVerse);
+    _showMessage(
+      added ? 'Bookmarked ${_surah.number}:$_currentVerse' : 'Bookmark removed',
+    );
+  }
+
+  Future<void> _shareVerse(Verse verse) async {
+    final translation = _translationChoice == _TranslationChoice.urdu
+        ? verse.urdu
+        : verse.english;
+    final text =
+        '${verse.arabic}\n\n$translation\n\n${_surah.number}:${verse.number}';
+    try {
+      await SharePlus.instance.share(ShareParams(text: text));
+    } catch (error) {
+      _showMessage('Could not open the share sheet: $error');
+    }
+  }
+
+  Future<void> _copyVerse(Verse verse) async {
+    final buffer = StringBuffer()
+      ..writeln(verse.arabic)
+      ..writeln();
+    if (_state.showEnglish) buffer.writeln(verse.english);
+    if (_state.showUrdu) buffer.writeln(verse.urdu);
+    buffer.write('${_surah.number}:${verse.number}');
+    await Clipboard.setData(ClipboardData(text: buffer.toString()));
+    if (mounted) _showMessage('Verse copied');
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final surah = widget.surah;
-    final startIndex = widget.initialVerse <= 1
-        ? 0
-        : widget.initialVerse.clamp(1, surah.verses.length).toInt();
-
+    final startIndex = _currentVerse <= 1 ? 0 : _currentVerse;
     return Scaffold(
+      backgroundColor: AppColors.ivoryLight,
       appBar: AppBar(
+        centerTitle: true,
         title: InkWell(
           onTap: _pickSurah,
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    surah.transliteration,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 19,
-                    ),
-                  ),
-                ),
-                const Icon(Icons.keyboard_arrow_down),
-              ],
+            child: Text(
+              _surah.transliteration,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'CormorantGaramond',
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
+              ),
             ),
           ),
         ),
@@ -262,200 +447,411 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
           ListenableBuilder(
             listenable: _state,
             builder: (context, _) {
-              final marked = _state.isBookmarked(surah.number, _currentVerse);
+              final marked = _state.isBookmarked(_surah.number, _currentVerse);
               return IconButton(
-                tooltip: marked ? 'Remove bookmark' : 'Bookmark current verse',
+                tooltip: marked ? 'Remove bookmark' : 'Bookmark selected Ayah',
                 icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border),
-                onPressed: () {
-                  final added = _state.toggleBookmark(
-                    surah.number,
-                    _currentVerse,
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 1),
-                      content: Text(
-                        added
-                            ? 'Bookmarked ${surah.number}:$_currentVerse'
-                            : 'Bookmark removed',
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          ListenableBuilder(
-            listenable: RecitationService.instance,
-            builder: (context, _) {
-              final r = RecitationService.instance;
-              final mine = r.surah == surah.number && r.isActive;
-              return IconButton(
-                tooltip: mine ? 'Stop recitation' : 'Play whole surah',
-                icon: Icon(
-                  mine ? Icons.stop_circle_outlined : Icons.headphones,
-                ),
-                onPressed: () => mine
-                    ? r.stop()
-                    : r.playSurah(surah.number, surah.verses.length),
+                onPressed: _toggleBookmark,
               );
             },
           ),
           IconButton(
             tooltip: 'Reading settings',
-            icon: const Icon(Icons.tune),
+            icon: const Icon(Icons.settings_outlined),
             onPressed: _showSettings,
           ),
         ],
       ),
-      bottomNavigationBar: _PlayerBar(
-        surah: surah,
+      bottomNavigationBar: _ReaderBottomBar(
+        surah: _surah,
         currentVerse: () => _currentVerse,
-        scrollListenable: _positionsListener.itemPositions,
-      ),
-      body: ListenableBuilder(
-        listenable: _state,
-        builder: (context, _) {
-          return ScrollablePositionedList.builder(
-            itemScrollController: _scrollController,
-            itemPositionsListener: _positionsListener,
-            initialScrollIndex: startIndex,
-            itemCount: surah.verses.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) return _SurahHeader(surah: surah);
-              return _VerseTile(
-                surah: surah,
-                verse: surah.verses[index - 1],
-                state: _state,
-              );
-            },
-          );
+        onPreviousSurah: () => _changeSurahBy(-1),
+        onNextSurah: () => _changeSurahBy(1),
+        onFontSize: _showFontSize,
+        onTranslation: _showTranslationPicker,
+        onBookmark: _toggleBookmark,
+        onShare: () {
+          final verse = _surah.verses[_currentVerse - 1];
+          _shareVerse(verse);
         },
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 700),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([_state, RecitationService.instance]),
+            builder: (context, _) => ScrollablePositionedList.builder(
+              itemScrollController: _scrollController,
+              itemPositionsListener: _positionsListener,
+              initialScrollIndex: startIndex,
+              itemCount: _surah.verses.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return _SurahHeader(surah: _surah);
+                final verse = _surah.verses[index - 1];
+                final recitation = RecitationService.instance;
+                final selected =
+                    verse.number == _currentVerse ||
+                    recitation.isCurrent(_surah.number, verse.number);
+                return _VerseTile(
+                  surah: _surah,
+                  verse: verse,
+                  state: _state,
+                  selected: selected,
+                  translation: _translationChoice,
+                  onTap: () => _selectVerse(verse.number),
+                  onPlay: () => RecitationService.instance.toggleVerse(
+                    _surah.number,
+                    verse.number,
+                    _surah.verses.length,
+                  ),
+                  onBookmark: () {
+                    _selectVerse(verse.number);
+                    final added = _state.toggleBookmark(
+                      _surah.number,
+                      verse.number,
+                    );
+                    _showMessage(added ? 'Bookmark added' : 'Bookmark removed');
+                  },
+                  onCopy: () => _copyVerse(verse),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _PlayerBar extends StatelessWidget {
+class _ReaderBottomBar extends StatelessWidget {
   final Surah surah;
   final int Function() currentVerse;
-  final Listenable scrollListenable;
-  const _PlayerBar({
+  final VoidCallback onPreviousSurah;
+  final VoidCallback onNextSurah;
+  final VoidCallback onFontSize;
+  final VoidCallback onTranslation;
+  final VoidCallback onBookmark;
+  final VoidCallback onShare;
+
+  const _ReaderBottomBar({
     required this.surah,
     required this.currentVerse,
-    required this.scrollListenable,
+    required this.onPreviousSurah,
+    required this.onNextSurah,
+    required this.onFontSize,
+    required this.onTranslation,
+    required this.onBookmark,
+    required this.onShare,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final total = surah.verses.length;
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        RecitationService.instance,
-        scrollListenable,
-      ]),
-      builder: (context, _) {
-        final r = RecitationService.instance;
-        final mine = r.surah == surah.number && r.verse != null;
-        final verse = mine ? r.verse! : currentVerse().clamp(1, total).toInt();
-        final playing = mine && r.playing;
-
-        void playVerse(int v) =>
-            r.toggleVerse(surah.number, v.clamp(1, total).toInt(), total);
-
-        return Material(
-          color: AppColors.ivoryLight,
-          elevation: 8,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        color: AppColors.emerald,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: _AudioPanel(
+              surah: surah,
+              currentVerse: currentVerse,
+              onPreviousSurah: onPreviousSurah,
+              onNextSurah: onNextSurah,
+            ),
+          ),
+        ),
+      ),
+      Container(
+        color: AppColors.ivoryLight,
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Ayah $verse',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: total == 0 ? 0 : verse / total,
-                            minHeight: 5,
-                            color: AppColors.emerald,
-                            backgroundColor: AppColors.border,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$total',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
+                  _ToolbarItem(
+                    icon: Icons.text_fields,
+                    label: 'Font size',
+                    onTap: onFontSize,
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        tooltip: 'Previous verse',
-                        iconSize: 30,
-                        color: AppColors.emerald,
-                        icon: const Icon(Icons.skip_previous_rounded),
-                        onPressed: verse > 1
-                            ? () => playVerse(verse - 1)
-                            : null,
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: const BoxDecoration(
-                          color: AppColors.emerald,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          tooltip: playing ? 'Pause' : 'Play',
-                          iconSize: 34,
-                          color: Colors.white,
-                          icon: Icon(
-                            r.loading && mine
-                                ? Icons.hourglass_top
-                                : playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                          onPressed: () => playVerse(verse),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Next verse',
-                        iconSize: 30,
-                        color: AppColors.emerald,
-                        icon: const Icon(Icons.skip_next_rounded),
-                        onPressed: verse < total
-                            ? () => playVerse(verse + 1)
-                            : null,
-                      ),
-                    ],
+                  _ToolbarItem(
+                    icon: Icons.translate,
+                    label: 'Translation',
+                    onTap: onTranslation,
+                  ),
+                  _ToolbarItem(
+                    icon: Icons.bookmark_border,
+                    label: 'Bookmark',
+                    onTap: onBookmark,
+                  ),
+                  _ToolbarItem(
+                    icon: Icons.share_outlined,
+                    label: 'Share',
+                    onTap: onShare,
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _AudioPanel extends StatelessWidget {
+  final Surah surah;
+  final int Function() currentVerse;
+  final VoidCallback onPreviousSurah;
+  final VoidCallback onNextSurah;
+
+  const _AudioPanel({
+    required this.surah,
+    required this.currentVerse,
+    required this.onPreviousSurah,
+    required this.onNextSurah,
+  });
+
+  String _timeLabel(Duration? duration) {
+    if (duration == null || duration.isNegative) return '--:--';
+    final minutes = duration.inMinutes;
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalVerses = surah.verses.length;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        RecitationService.instance,
+        UserStateService.instance,
+      ]),
+      builder: (context, _) {
+        final recitation = RecitationService.instance;
+        final mine = recitation.surah == surah.number;
+        final verse = mine && recitation.verse != null
+            ? recitation.verse!
+            : currentVerse().clamp(1, totalVerses).toInt();
+        final isPlaying = mine && recitation.playing;
+        final duration = mine ? recitation.duration : null;
+        final position = mine ? recitation.position : Duration.zero;
+        final progress = duration == null || duration.inMilliseconds == 0
+            ? 0.0
+            : (position.inMilliseconds / duration.inMilliseconds)
+                  .clamp(0.0, 1.0)
+                  .toDouble();
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: isPlaying ? 'Pause recitation' : 'Play recitation',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.emerald,
+                    ),
+                    icon: Icon(
+                      isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    onPressed: () => recitation.toggleVerse(
+                      surah.number,
+                      verse,
+                      totalVerses,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 5,
+                          color: AppColors.gold,
+                          backgroundColor: Colors.white24,
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _timeLabel(position),
+                              style: const TextStyle(
+                                color: AppColors.ivoryLight,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              _timeLabel(duration),
+                              style: const TextStyle(
+                                color: AppColors.ivoryLight,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (recitation.error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          recitation.error!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.ivoryLight,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.goldSoft,
+                        ),
+                        onPressed: recitation.retry,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: PopupMenuButton<Reciter>(
+                      tooltip: 'Choose reciter',
+                      onSelected: recitation.setReciter,
+                      itemBuilder: (context) => [
+                        for (final option in RecitationService.reciters)
+                          PopupMenuItem(
+                            value: option,
+                            child: Text(option.name),
+                          ),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Reciter',
+                              style: TextStyle(
+                                color: AppColors.goldSoft,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              recitation.reciter.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.ivoryLight,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Previous Surah',
+                    visualDensity: VisualDensity.compact,
+                    color: AppColors.goldSoft,
+                    onPressed: surah.number > 1 ? onPreviousSurah : null,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Next Surah',
+                    visualDensity: VisualDensity.compact,
+                    color: AppColors.goldSoft,
+                    onPressed: surah.number < 114 ? onNextSurah : null,
+                    icon: const Icon(Icons.skip_next_rounded),
+                  ),
+                  const Spacer(),
+                  PopupMenuButton<double>(
+                    tooltip: 'Playback speed',
+                    onSelected: recitation.setSpeed,
+                    itemBuilder: (context) => [
+                      for (final speed in const [0.75, 1.0, 1.25, 1.5])
+                        PopupMenuItem(value: speed, child: Text('${speed}x')),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        '${recitation.speed}x',
+                        style: const TextStyle(
+                          color: AppColors.goldSoft,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
   }
+}
+
+class _ToolbarItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ToolbarItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppColors.emerald, size: 21),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _SurahHeader extends StatelessWidget {
@@ -464,8 +860,6 @@ class _SurahHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Surah 1 includes the Bismillah as its first verse, and Surah 9 has
-    // none, so the separate Bismillah line is shown for the other 112.
     final showBismillah = surah.number != 1 && surah.number != 9;
     final bismillah = QuranRepository.instance.bismillah;
 
@@ -481,6 +875,7 @@ class _SurahHeader extends StatelessWidget {
         children: [
           Text(
             surah.arabicName,
+            textDirection: TextDirection.rtl,
             style: const TextStyle(
               fontFamily: 'AmiriQuran',
               fontSize: 36,
@@ -490,6 +885,7 @@ class _SurahHeader extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${surah.transliteration} • ${surah.englishMeaning}',
+            textAlign: TextAlign.center,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -523,175 +919,158 @@ class _VerseTile extends StatelessWidget {
   final Surah surah;
   final Verse verse;
   final UserStateService state;
+  final bool selected;
+  final _TranslationChoice translation;
+  final VoidCallback onTap;
+  final VoidCallback onPlay;
+  final VoidCallback onBookmark;
+  final VoidCallback onCopy;
 
   const _VerseTile({
     required this.surah,
     required this.verse,
     required this.state,
+    required this.selected,
+    required this.translation,
+    required this.onTap,
+    required this.onPlay,
+    required this.onBookmark,
+    required this.onCopy,
   });
-
-  Widget _translationBox(String label, Widget text) => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(top: 10, right: 6),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.ivory,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.muted,
-          ),
-        ),
-        const SizedBox(height: 6),
-        text,
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bookmarked = state.isBookmarked(surah.number, verse.number);
+    final recitation = RecitationService.instance;
+    final isBookmarked = state.isBookmarked(surah.number, verse.number);
+    final playingThisVerse = recitation.isCurrent(surah.number, verse.number);
+    final translationText = switch (translation) {
+      _TranslationChoice.english => Text(
+        verse.english,
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.left,
+        style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink),
+      ),
+      _TranslationChoice.urdu => Text(
+        verse.urdu,
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.right,
+        style: const TextStyle(
+          fontFamily: 'NotoNastaliqUrdu',
+          fontSize: 17,
+          height: 2.0,
+          color: AppColors.ink,
+        ),
+      ),
+      _TranslationChoice.off => null,
+    };
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.ivoryLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        color: selected ? AppColors.paleYellow : AppColors.ivoryLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: selected
+              ? AppColors.gold.withValues(alpha: 0.65)
+              : Colors.transparent,
+          width: 0.8,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StarBadge(label: '${verse.number}', size: 34),
-              Text(
-                '  ${surah.number}:${verse.number}',
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const Spacer(),
-              ListenableBuilder(
-                listenable: RecitationService.instance,
-                builder: (context, _) {
-                  final r = RecitationService.instance;
-                  final active = r.isCurrent(surah.number, verse.number);
-                  final IconData icon = !active
-                      ? Icons.play_circle_outline
-                      : r.loading
-                      ? Icons.hourglass_top
-                      : r.playing
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled;
-                  return IconButton(
-                    tooltip: active && r.playing ? 'Pause' : 'Listen',
-                    color: active ? scheme.primary : null,
-                    icon: Icon(icon),
-                    onPressed: () => r.toggleVerse(
-                      surah.number,
-                      verse.number,
-                      surah.verses.length,
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
-                icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border),
-                onPressed: () {
-                  final added = state.toggleBookmark(
-                    surah.number,
-                    verse.number,
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 1),
-                      content: Text(
-                        added ? 'Bookmark added' : 'Bookmark removed',
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: verse.arabic),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        margin: const EdgeInsets.symmetric(horizontal: 5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.gold, width: 1.5),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${verse.number}',
+                          style: const TextStyle(
+                            color: AppColors.emerald,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
-              IconButton(
-                tooltip: 'Copy verse',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () async {
-                  final buffer = StringBuffer()
-                    ..writeln(verse.arabic)
-                    ..writeln();
-                  if (state.showEnglish) buffer.writeln(verse.english);
-                  if (state.showUrdu) buffer.writeln(verse.urdu);
-                  buffer.write(
-                    '— Quran ${surah.number}:${verse.number} '
-                    '(${surah.transliteration})',
-                  );
-                  await Clipboard.setData(
-                    ClipboardData(text: buffer.toString()),
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      duration: Duration(seconds: 1),
-                      content: Text('Verse copied'),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Text(
-              verse.arabic,
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: 'AmiriQuran',
-                fontSize: state.arabicFontSize,
-                height: 2.0,
-                color: AppColors.ink,
-              ),
-            ),
-          ),
-          if (state.showEnglish)
-            _translationBox(
-              'Translation (English)',
-              Text(
-                verse.english,
-                style: const TextStyle(
-                  fontSize: 15.5,
-                  height: 1.5,
-                  color: AppColors.ink,
+                  ],
                 ),
-              ),
-            ),
-          if (state.showUrdu)
-            _translationBox(
-              'Translation (Urdu)',
-              Text(
-                verse.urdu,
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
-                style: const TextStyle(
-                  fontFamily: 'NotoNastaliqUrdu',
-                  fontSize: 17,
-                  height: 2.2,
+                softWrap: true,
+                style: TextStyle(
+                  fontFamily: 'AmiriQuran',
+                  fontSize: state.arabicFontSize,
+                  height: 2.0,
                   color: AppColors.ink,
                 ),
               ),
-            ),
-        ],
+              if (translationText != null) ...[
+                const SizedBox(height: 6),
+                translationText,
+              ],
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Text(
+                    '${surah.number}:${verse.number}',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: playingThisVerse && recitation.playing
+                        ? 'Pause Ayah'
+                        : 'Play Ayah',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      playingThisVerse && recitation.playing
+                          ? Icons.pause_circle_outline
+                          : Icons.play_circle_outline,
+                    ),
+                    color: AppColors.emerald,
+                    onPressed: onPlay,
+                  ),
+                  IconButton(
+                    tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark Ayah',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                    ),
+                    color: AppColors.emerald,
+                    onPressed: onBookmark,
+                  ),
+                  IconButton(
+                    tooltip: 'Copy Ayah',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.copy_outlined),
+                    color: AppColors.emerald,
+                    onPressed: onCopy,
+                  ),
+                ],
+              ),
+              const Divider(height: 1, thickness: 0.7, color: AppColors.gold),
+            ],
+          ),
+        ),
       ),
     );
   }

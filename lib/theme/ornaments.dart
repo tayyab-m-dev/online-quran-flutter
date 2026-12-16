@@ -163,6 +163,100 @@ class CornerOrnaments extends StatelessWidget {
   }
 }
 
+class TilawaMark extends StatelessWidget {
+  final double size;
+  const TilawaMark({super.key, required this.size});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: const CustomPaint(painter: _TilawaMarkPainter()),
+  );
+}
+
+class _TilawaMarkPainter extends CustomPainter {
+  const _TilawaMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final gold = Paint()
+      ..color = AppColors.gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * 0.025
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final arch = Path()
+      ..moveTo(w * 0.15, h * 0.92)
+      ..lineTo(w * 0.15, h * 0.44)
+      ..cubicTo(w * 0.15, h * 0.08, w * 0.85, h * 0.08, w * 0.85, h * 0.44)
+      ..lineTo(w * 0.85, h * 0.92);
+    canvas.drawPath(arch, gold);
+
+    final radius = size.shortestSide * 0.065;
+    final moonCenter = Offset(w * 0.65, h * 0.20);
+    final moon = Path()
+      ..addOval(Rect.fromCircle(center: moonCenter, radius: radius));
+    final cutout = Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: moonCenter.translate(radius * 0.52, -radius * 0.12),
+          radius: radius * 0.82,
+        ),
+      );
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, moon, cutout),
+      Paint()..color = AppColors.gold,
+    );
+    canvas.drawPath(
+      _starPath(Offset(w * 0.35, h * 0.23), radius * 0.5, radius * 0.2, 4),
+      Paint()..color = AppColors.gold,
+    );
+
+    final pages = Paint()
+      ..color = AppColors.goldSoft
+      ..style = PaintingStyle.fill;
+    final pageEdge = Paint()
+      ..color = AppColors.gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * 0.018
+      ..strokeJoin = StrokeJoin.round;
+    for (final direction in [-1.0, 1.0]) {
+      final page = Path()
+        ..moveTo(w * 0.50, h * 0.54)
+        ..quadraticBezierTo(
+          w * (0.50 + direction * 0.15),
+          h * 0.46,
+          w * (0.50 + direction * 0.29),
+          h * 0.51,
+        )
+        ..lineTo(w * (0.50 + direction * 0.29), h * 0.73)
+        ..quadraticBezierTo(
+          w * (0.50 + direction * 0.14),
+          h * 0.68,
+          w * 0.50,
+          h * 0.77,
+        )
+        ..close();
+      canvas.drawPath(page, pages);
+      canvas.drawPath(page, pageEdge);
+    }
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.54),
+      Offset(w * 0.50, h * 0.77),
+      pageEdge,
+    );
+    canvas.drawLine(
+      Offset(w * 0.28, h * 0.92),
+      Offset(w * 0.72, h * 0.92),
+      gold,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TilawaMarkPainter old) => false;
+}
+
 /// Emerald 8-point star with a gold outline and a number: surah badges.
 class StarBadge extends StatelessWidget {
   final String label;

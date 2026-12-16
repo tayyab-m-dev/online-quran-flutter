@@ -18,6 +18,8 @@ dependencies:
   scrollable_positioned_list: ^0.3.8
   cloud_firestore: ^7.3.0
   just_audio: ^0.10.6
+  http: ^1.7.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -35,6 +37,38 @@ flutter:
     - assets/fonts/OFL-NotoNastaliqUrdu.txt
 
   fonts:
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 100
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 200
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 900
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf

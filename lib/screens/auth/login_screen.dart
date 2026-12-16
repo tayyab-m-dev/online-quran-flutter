@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 
+import '../../services/api/api_auth_service.dart';
 import '../../services/auth_service.dart';
 import 'signup_screen.dart';
 
@@ -14,6 +16,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
+
   bool _busy = false;
   bool _hide = true;
   String? _error;
@@ -27,66 +30,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() {
       _busy = true;
       _error = null;
     });
-    final result = await AuthService.instance.signIn(
+
+    // Authenticate with the MySQL backend.
+    final result = await ApiAuthService.instance.login(
       email: _email.text,
       password: _password.text,
     );
+
     if (!mounted) return;
-    if (result.ok) {
-      Navigator.of(context).pop();
+
+    if (!result.ok) {
+      setState(() {
+        _busy = false;
+        _error = result.message;
+      });
       return;
     }
+
+    // API login is successful, but Firebase-dependent app features
+    // still require Firebase authentication.
     setState(() {
       _busy = false;
-      _error = result.message;
+      _error =
+          'MySQL login successful. Firebase app integration is still pending.';
     });
   }
 
   Future<void> _forgotPassword() async {
-    final controller = TextEditingController(text: _email.text.trim());
-    final send = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reset password'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Email'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Send link'),
-          ),
-        ],
-      ),
-    );
-    final email = controller.text;
-    controller.dispose();
-    if (send != true || !mounted) return;
-
-    if (validateEmail(email) != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid email.')),
-      );
-      return;
-    }
-    final result = await AuthService.instance.sendPasswordReset(email);
-    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      const SnackBar(
         content: Text(
-          result.ok
-              ? 'If an account exists for that email, a reset link was sent.'
-              : (result.message ?? 'Could not send the reset link.'),
+          'Password reset through the MySQL backend is not configured yet.',
         ),
       ),
     );
@@ -127,14 +106,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _hide ? Icons.visibility : Icons.visibility_off,
+                            _hide
+                                ? Icons.visibility
+                                : Icons.visibility_off,
                           ),
-                          onPressed: () => setState(() => _hide = !_hide),
+                          onPressed: () {
+                            setState(() => _hide = !_hide);
+                          },
                         ),
                       ),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Please enter your password'
-                          : null,
+                      validator: (v) =>
+                          (v == null || v.isEmpty)
+                              ? 'Please enter your password'
+                              : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     if (_error != null) ...[
@@ -153,7 +137,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const SizedBox(
                               height: 20,
                               width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             )
                           : const Text('Sign in'),
                     ),
@@ -165,10 +151,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _busy
                           ? null
                           : () => Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const SignupScreen(),
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SignupScreen(),
+                                ),
                               ),
-                            ),
                       child: const Text('Create a new account'),
                     ),
                   ],

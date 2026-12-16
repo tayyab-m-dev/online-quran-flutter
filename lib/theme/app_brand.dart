@@ -6,7 +6,7 @@ class AppBrand {
   static const String name = 'Tilawa';
   static const String fullName = 'Tilawa Quran App';
   static const String tagline = 'Read • Learn • Grow';
-  static const String subtitle = 'Your Islamic Learning Companion';
+  static const String subtitle = 'Your Quran Reading and Learning Companion';
   static const String academy = 'Tilawa Academy';
   static const String academyUpper = 'TILAWA ACADEMY';
 }
