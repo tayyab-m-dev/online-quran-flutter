@@ -11,6 +11,10 @@ import 'package:online_quran_flutter/screens/quran/surah_reader_screen.dart';
 import 'package:online_quran_flutter/screens/quran/surah_list_screen.dart';
 import 'package:online_quran_flutter/screens/student/student_dashboard_screen.dart';
 import 'package:online_quran_flutter/screens/student/student_course_application_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_notifications_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_profile_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_progress_screen.dart';
+import 'package:online_quran_flutter/screens/student/student_reading_history_screen.dart';
 import 'package:online_quran_flutter/services/quran_repository.dart';
 import 'package:online_quran_flutter/services/recitation_service.dart';
 import 'package:online_quran_flutter/services/user_state_service.dart';
@@ -588,6 +592,320 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No active courses yet.'), findsOneWidget);
     expect(attempts, 2);
+  });
+
+  testWidgets('student dashboard shows and refreshes the unread badge', (
+    tester,
+  ) async {
+    var countCalls = 0;
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentDashboardScreen(
+          onOpenQuran: () {},
+          onOpenCourses: () {},
+          onOpenMyCourses: () {},
+          onOpenProgress: () {},
+          onOpenProfile: () {},
+          onOpenNotifications: () async {
+            opened = true;
+          },
+          loadUnreadCount: () async => ++countCalls == 1 ? 3 : 0,
+          loadDashboard: () async => _emptyDashboardFixture(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+
+    expect(opened, isTrue);
+    expect(find.text('3'), findsNothing);
+    expect(countCalls, 2);
+  });
+
+  testWidgets('student progress shows recorded empty states on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentProgressScreen(
+          loadProgress: ({required from, required to}) async => {
+            'summary': {
+              'total_ayahs_read': 0,
+              'listening_seconds': 0,
+              'translation_ayahs': 0,
+              'active_streak': 0,
+              'longest_streak': 0,
+              'active_days': 0,
+              'reading_seconds': 0,
+            },
+            'daily_reading': [],
+            'weekly_listening': [],
+            'reading_vs_listening': [],
+            'course_completion': [],
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ayahs read'), findsOneWidget);
+    expect(
+      find.text('No reading activity recorded in this period.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('No listening activity recorded in this period.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('No active courses yet.'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('No active courses yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student progress renders real course completion data', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentProgressScreen(
+          loadProgress: ({required from, required to}) async => {
+            'summary': {
+              'total_ayahs_read': 12,
+              'listening_seconds': 120,
+              'translation_ayahs': 4,
+              'active_streak': 2,
+              'longest_streak': 3,
+              'active_days': 2,
+              'reading_seconds': 300,
+            },
+            'daily_reading': [
+              {'date': '2026-03-10', 'ayahs_read': 12},
+            ],
+            'weekly_listening': [
+              {'week_start': '2026-03-09', 'listening_seconds': 120},
+            ],
+            'reading_vs_listening': [
+              {
+                'date': '2026-03-10',
+                'reading_seconds': 300,
+                'listening_seconds': 120,
+              },
+            ],
+            'course_completion': [
+              {
+                'id': 'course-1',
+                'title': 'TEST Tajwid',
+                'total_lessons': 4,
+                'completed_lessons': 2,
+                'progress': 0.5,
+              },
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('TEST Tajwid'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('TEST Tajwid'), findsOneWidget);
+    expect(find.text('2 of 4 lessons completed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student profile shows assigned data and unavailable settings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentProfileScreen(
+          loadProfile: () async => {
+            'full_name': 'Amina Example',
+            'email': 'amina@example.test',
+            'phone': '5551234567',
+            'status': 'ACTIVE',
+            'assigned_teachers': ['TEST Teacher'],
+            'active_courses': [
+              {'id': 'course-1', 'title': 'TEST Tajwid'},
+            ],
+          },
+          loadReadingHistory: ({required limit, before}) async => {
+            'sessions': [],
+            'next_before': null,
+          },
+          logout: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Amina Example'), findsOneWidget);
+    expect(find.text('TEST Teacher'), findsOneWidget);
+    expect(find.text('TEST Tajwid'), findsOneWidget);
+    await tester.ensureVisible(find.text('Theme'));
+    expect(find.text('Unavailable in this version'), findsWidgets);
+    await tester.ensureVisible(find.text('Reading History'));
+    await tester.tap(find.text('Reading History'));
+    await tester.pumpAndSettle();
+    expect(find.text('No reading recorded yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student reading history shows the honest empty state', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentReadingHistoryScreen(
+          loadHistory: ({required limit, before}) async => {
+            'sessions': [],
+            'limit': limit,
+            'next_before': null,
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No reading recorded yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student reading history loads another page at phone width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final calls = <String?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentReadingHistoryScreen(
+          loadHistory: ({required limit, before}) async {
+            calls.add(before);
+            if (before == null) {
+              return {
+                'sessions': [
+                  {
+                    'id': 'session-1',
+                    'local_date': '2026-03-10',
+                    'surah_number': 1,
+                    'surah_english_name': 'The Opener',
+                    'surah_arabic_name': 'الفاتحة',
+                    'ayahs_read_count': 7,
+                    'translation_ayahs_count': 4,
+                    'duration_seconds': 75,
+                  },
+                ],
+                'limit': limit,
+                'next_before': 'page-cursor',
+              };
+            }
+            return {
+              'sessions': [
+                {
+                  'id': 'session-2',
+                  'local_date': '2026-03-09',
+                  'surah_number': 2,
+                  'surah_english_name': 'The Cow',
+                  'surah_arabic_name': 'البقرة',
+                  'ayahs_read_count': 10,
+                  'translation_ayahs_count': 0,
+                  'duration_seconds': 120,
+                },
+              ],
+              'limit': limit,
+              'next_before': null,
+            };
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Surah 1: The Opener'), findsOneWidget);
+    expect(find.text('الفاتحة'), findsOneWidget);
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Surah 2: The Cow'), findsOneWidget);
+    expect(find.text('البقرة'), findsOneWidget);
+    expect(calls, [null, 'page-cursor']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student notifications mark owned items read and open target', (
+    tester,
+  ) async {
+    var isRead = false;
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudentNotificationsScreen(
+          loadNotifications: () async => {
+            'unread_count': isRead ? 0 : 1,
+            'notifications': [
+              {
+                'id': 'notification-1',
+                'type': 'COURSE_APPLICATION_APPROVED',
+                'title': 'Application approved',
+                'body': 'Your course application was approved.',
+                'target_type': 'APPLICATION',
+                'target_id': 'application-1',
+                'is_read': isRead,
+                'created_at': '2026-03-10T12:00:00.000Z',
+              },
+            ],
+          },
+          markRead: (_) async {
+            isRead = true;
+          },
+          onOpenNotification: (_) async {
+            opened = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Application approved'));
+    await tester.pumpAndSettle();
+    expect(opened, isTrue);
+    expect(find.text('Mark all read'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('course catalog card shows teacher, seats, and Apply Now', (

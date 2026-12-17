@@ -16,6 +16,8 @@ class StudentDashboardScreen extends StatefulWidget {
   final VoidCallback onOpenMyCourses;
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenProfile;
+  final Future<void> Function()? onOpenNotifications;
+  final Future<int> Function()? loadUnreadCount;
   final Future<Map<String, dynamic>> Function()? loadDashboard;
 
   const StudentDashboardScreen({
@@ -25,6 +27,8 @@ class StudentDashboardScreen extends StatefulWidget {
     required this.onOpenMyCourses,
     required this.onOpenProgress,
     required this.onOpenProfile,
+    this.onOpenNotifications,
+    this.loadUnreadCount,
     this.loadDashboard,
   });
 
@@ -34,11 +38,43 @@ class StudentDashboardScreen extends StatefulWidget {
 
 class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
   late Future<Map<String, dynamic>> _dashboardFuture;
+  int? _unreadCount;
+  bool _notificationCountFailed = false;
 
   @override
   void initState() {
     super.initState();
     _dashboardFuture = _fetchDashboard();
+    _loadUnreadCount();
+  }
+
+  Future<void> _loadUnreadCount() async {
+    final loader = widget.loadUnreadCount;
+    if (loader == null) return;
+    try {
+      final count = await loader();
+      if (!mounted) return;
+      setState(() {
+        _unreadCount = count;
+        _notificationCountFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _unreadCount = null;
+        _notificationCountFailed = true;
+      });
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    final open = widget.onOpenNotifications;
+    if (open == null) {
+      _openComingSoon('Notifications');
+      return;
+    }
+    await open();
+    await _loadUnreadCount();
   }
 
   Future<Map<String, dynamic>> _fetchDashboard() =>
@@ -189,11 +225,17 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => _openComingSoon('Notifications'),
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: AppColors.gold,
+            tooltip: _notificationCountFailed
+                ? 'Notifications (unread count unavailable)'
+                : 'Notifications',
+            onPressed: _openNotifications,
+            icon: Badge(
+              isLabelVisible: (_unreadCount ?? 0) > 0,
+              label: Text((_unreadCount ?? 0) > 99 ? '99+' : '$_unreadCount'),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.gold,
+              ),
             ),
           ),
           IconButton(

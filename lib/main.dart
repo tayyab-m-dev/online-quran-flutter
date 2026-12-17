@@ -11,10 +11,13 @@ import 'screens/quran/surah_list_screen.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/student/student_dashboard_screen.dart';
 import 'screens/student/student_my_courses_screen.dart';
-import 'screens/student/student_portal_screens.dart';
+import 'screens/student/student_notifications_screen.dart';
+import 'screens/student/student_profile_screen.dart';
+import 'screens/student/student_progress_screen.dart';
 import 'screens/teacher/teacher_hub_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
 import 'services/api/api_auth_service.dart';
+import 'services/api/api_student_portal_service.dart';
 import 'services/auth_service.dart';
 import 'services/quran_repository.dart';
 import 'services/recitation_service.dart';
@@ -223,11 +226,20 @@ class _MainShellState extends State<MainShell> {
               },
               onOpenProgress: () => setState(() => _index = 3),
               onOpenProfile: () => setState(() => _index = 4),
+              onOpenNotifications: () async {
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const StudentNotificationsScreen(),
+                  ),
+                );
+              },
+              loadUnreadCount:
+                  ApiStudentPortalService.instance.loadUnreadNotificationCount,
             ),
             _quran,
             _courses,
-            const StudentPortalComingSoonScreen(title: 'Progress'),
-            _account,
+            const StudentProgressScreen(),
+            StudentProfileScreen(onLoggedOut: _refreshRole),
           ];
         }
         return [_home, _quran, _courses, _account];
